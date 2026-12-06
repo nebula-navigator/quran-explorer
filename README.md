@@ -40,6 +40,10 @@ links Tanzil and shows the notice. Keep all three if you edit the site.
 
 ## How counts are made
 
+You can type in English. A built-in glossary of about 130 entries maps meanings and common spellings (heart, qalb, hereafter, Moses, al-kahf…) to the Arabic search, and other Latin spellings are transliterated and matched against words that actually occur in the Quran, with alternatives offered. The page always shows the Arabic it searched.
+
+The default search counts a word family: the word with or without ال, attached و ف ب ك ل, and pronoun endings (ـه ـها ـهم ـكم ـنا ـي …). Plurals such as قلوب are different words, so add them with a comma (قلب، قلوب). Every written form found is listed and can be clicked out of the count, because some forms are homographs (for example جنة can mean garden or madness). Shared links keep those choices.
+
 Counts are of written word forms with diacritics removed and alef/hamza variants merged. The basmala that Tanzil
 prepends to verse 1 of each surah (except Al-Fatihah and At-Tawbah) is not counted. This is not a morphological analysis,
 so counting by root or dictionary lemma gives different numbers. Verified in a headless browser against an

@@ -50,10 +50,19 @@ h2{font-size:1.35rem} h3{font-size:1.1rem}
 .chip .ar{font-size:1.25rem;line-height:1.4}
 .chip small{color:var(--muted)}
 .chip:hover{border-color:var(--accent)}
+.ar-input:not(:placeholder-shown){font-size:1.5rem}
+.latin{margin:0 0 12px;padding:8px 12px;background:var(--soft);border-radius:8px}
+.latin .ar{font-size:1.35rem}
+.alts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:baseline}
+.alt{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:2px 10px;border-radius:8px;cursor:pointer;display:inline-flex;gap:8px;align-items:baseline}
+.alt .ar{font-size:1.2rem}
+#suggest .chip small{color:var(--muted)}
 .big{font:650 1.6rem/1.2 var(--head);margin:0}
 .sub{margin:4px 0 0;color:var(--muted)}
 .forms{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px}
-.forms>span{background:var(--soft);padding:2px 10px;border-radius:8px;display:inline-flex;align-items:baseline;gap:8px;direction:ltr}
+.form{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:2px 10px;border-radius:8px;display:inline-flex;align-items:baseline;gap:8px;direction:ltr;cursor:pointer}
+.form[aria-pressed=false]{background:none;opacity:.55;text-decoration:line-through}
+.form:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .forms .ar{font-size:1.2rem}
 .forms .cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;font-size:.9rem}
 .scroll{overflow-x:auto}
@@ -119,20 +128,23 @@ footer pre{white-space:pre-wrap;font:.8rem/1.4 ui-monospace,Menlo,Consolas,monos
 <!-- SEARCH -->
 <section id="view-search" class="view" hidden>
   <div class="card">
-    <label for="q" class="lbl">Type an Arabic word or phrase</label>
-    <input id="q" class="ar-input" type="search" dir="rtl" lang="ar" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثال: الدنيا">
+    <label for="q" class="lbl">Type a word in Arabic or English</label>
+    <input id="q" class="ar-input" type="search" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="الدنيا · dunya · heart">
+    <div class="chips" id="suggest" aria-label="English suggestions" hidden></div>
     <fieldset class="modes" aria-label="Match mode">
-      <label><input type="radio" name="mode" value="prefix" checked> Whole word + attached و ف ب ل ك ال</label>
+      <label><input type="radio" name="mode" value="prefix" checked> Word family (with or without ال, attached و ف ب ك ل, and endings like ـه ـهم ـكم)</label>
       <label><input type="radio" name="mode" value="exact"> Exact written form</label>
       <label><input type="radio" name="mode" value="contains"> Contains these letters</label>
     </fieldset>
-    <p class="hint">Diacritics and hamza/alif variants are ignored. Two or more words search for the phrase. <span id="exampleHint"></span></p>
+    <p class="hint">You can type English: a meaning (<i>heart, hereafter, mercy</i>) or the Arabic word in Latin letters (<i>qalb, sabr, al-kahf</i>). Diacritics and hamza/alif variants are ignored. Two or more words search for a phrase. Separate different words with a comma to add them together, e.g. <span class="ar" lang="ar">قلب، قلوب</span> for heart and hearts (plurals like قلوب are different words, so they are not found automatically).</p>
     <div class="chips" id="chips" aria-label="Quick examples"></div>
   </div>
   <div id="results" hidden>
     <div class="card">
+      <div id="latinInfo" hidden></div>
       <p class="big" id="sumBig"></p>
       <p class="sub" id="sumSub"></p>
+      <p class="small" id="formsHead" style="margin:12px 0 0">Written forms found. Click one to leave it out of the count (for words with more than one meaning).</p>
       <div class="forms" id="forms"></div>
       <div class="toolbar" style="margin-top:12px"><button class="btn" id="copyLink" type="button">Copy link to this search</button><span class="small" id="copyMsg" role="status"></span></div>
     </div>
@@ -296,8 +308,8 @@ const fmt=n=>n.toLocaleString('en-US');
 const $=id=>document.getElementById(id);
 const BN=['بسم','الله','الرحمن','الرحيم'];
 const PAGE=40;
-const DB={verses:[],bySurah:Array.from({length:115},()=>[]),words:new Array(115).fill(0),letters:new Array(115).fill(0),notice:''};
-const state={tab:'search',q:'',m:'prefix',s:0,sort:'count',shown:PAGE,rs:18,rv:0,ss:{k:'n',d:1},sf:''};
+const DB={verses:[],bySurah:Array.from({length:115},()=>[]),words:new Array(115).fill(0),letters:new Array(115).fill(0),notice:'',formCount:new Map()};
+const state={tab:'search',q:'',m:'prefix',s:0,sort:'count',shown:PAGE,rs:18,rv:0,ss:{k:'n',d:1},sf:'',x:[],allForms:false};
 let cur=null; // current search result
 
 /* ---------- data ---------- */
@@ -313,65 +325,354 @@ function parse(text){
     if(a===1&&s!==1&&s!==9){let k=0;for(const tk of toks){if(!tk.n)continue;if(k<4&&tk.n===BN[k]){tk.skip=true;k++;}else break;}}
     const v={s,a,t,toks};
     DB.verses.push(v);DB.bySurah[s].push(v);
-    for(const tk of toks){if(tk.n&&!tk.skip){DB.words[s]++;DB.letters[s]+=tk.n.replace(/ /g,'').length;}}
+    for(const tk of toks){if(tk.n&&!tk.skip){DB.words[s]++;DB.letters[s]+=tk.n.replace(/ /g,'').length;DB.formCount.set(tk.n,(DB.formCount.get(tk.n)||0)+1);}}
   }
   DB.notice=notice.join('\n').trim();
 }
 const sname=s=>s+' · '+NAMES[s-1];
 
 /* ---------- search ---------- */
-function variants(q){
-  const set=new Set([q]);
-  const conj=['','و','ف'],prep=['','ب','ك','ل'];
-  for(const c of conj)for(const p of prep)set.add(c+p+q);
-  /* li- + al- contracts to لل, and a triple lam collapses to two (لِلَّه, لِلَّيل) */
-  if(q.startsWith('ال')){
-    const rest=q.slice(2),lam=rest.startsWith('ل')?'لل'+rest.slice(1):'لل'+rest;
-    for(const c of conj){set.add(c+lam);set.add(c+'ت'+q);}
-  }else{
-    const lam=q.startsWith('ل')?'لل'+q.slice(1):'لل'+q;
-    for(const c of conj){for(const p of ['','ب','ك'])set.add(c+p+'ال'+q);set.add(c+lam);}
+/* Word family = the typed word with or without ال, plus attached
+   conjunctions (و ف), prepositions (ب ك ل), لل, and pronoun endings.
+   Broken plurals (قلب → قلوب) are different words: list them with a comma. */
+const SUF=['ه','ها','هم','هما','هن','ك','كم','كما','كن','ي','نا'];
+function family(term){
+  const set=new Set([term]);const conj=['','و','ف'],prep=['','ب','ك','ل'];
+  if(term==='الله'){for(const c of conj){for(const p of ['','ب','ت'])set.add(c+p+'الله');set.add(c+'لله');}return set;}
+  const keep=['الا','الي','الذي','التي','الذين','اللذين','اللذان','اللتان','اللاتي','اللائي','الف','الاف','الوف'];
+  const hasAl=term.startsWith('ال')&&term.length>=4&&!keep.includes(term);
+  const bare=hasAl?term.slice(2):term;
+  if(term.startsWith('ال')&&!hasAl){for(const c of conj)for(const p of prep)set.add(c+p+term);if(term.length>3)for(const c of conj)set.add(c+'لل'+term.slice(2));return set;}
+  const bases=[bare];
+  if(bare.endsWith('ه'))bases.push(bare.slice(0,-1)+'ت'); /* ة becomes ت before an ending */
+  const ends=[bare];
+  for(const b of bases)for(const x of SUF)ends.push(b+x);
+  const lam=bare.startsWith('ل')?'لل'+bare.slice(1):'لل'+bare;
+  for(const c of conj){
+    for(const p of prep)for(const e of ends)set.add(c+p+e);
+    for(const p of ['','ب','ك'])set.add(c+p+'ال'+bare);
+    set.add(c+lam);
   }
   return set;
 }
+function splitTerms(q){return q.split(/[،,؛;+]/).map(t=>norm(t)).filter(Boolean);}
 function search(q,mode){
-  const words=q.split(' ');
-  let test;
-  if(mode==='exact')test=n=>n===words[0];
-  else if(mode==='contains')test=n=>n.includes(words[0]);
-  else{const set=variants(words[0]);test=n=>set.has(n);}
-  const res={total:0,verses:[],per:new Array(115).fill(0),forms:new Map(),q,mode};
+  const terms=splitTerms(q).map(t=>{
+    const words=t.split(' ');let test;
+    if(mode==='exact')test=n=>n===words[0];
+    else if(mode==='contains')test=n=>n.includes(words[0]);
+    else{const set=family(words[0]);test=n=>set.has(n);}
+    return {words,test};
+  });
+  const raw=[];const forms=new Map();
   for(const v of DB.verses){
     const idx=[];
     for(let i=0;i<v.toks.length;i++){const t=v.toks[i];if(t.n&&!t.skip)idx.push(i);}
-    let hits=null,c=0;
-    for(let p=0;p+words.length<=idx.length;p++){
-      const first=v.toks[idx[p]].n;
-      if(!test(first))continue;
-      let ok=true;
-      for(let j=1;j<words.length;j++){if(v.toks[idx[p+j]].n!==words[j]){ok=false;break;}}
-      if(!ok)continue;
-      c++;hits=hits||new Set();
-      const parts=[];
-      for(let j=0;j<words.length;j++){hits.add(idx[p+j]);parts.push(v.toks[idx[p+j]].n);}
-      const f=parts.join(' ');
-      res.forms.set(f,(res.forms.get(f)||0)+1);
+    const seen=new Set();
+    for(const {words,test} of terms){
+      for(let p=0;p+words.length<=idx.length;p++){
+        if(seen.has(p)||!test(v.toks[idx[p]].n))continue;
+        let ok=true;
+        for(let j=1;j<words.length;j++){if(v.toks[idx[p+j]].n!==words[j]){ok=false;break;}}
+        if(!ok)continue;
+        seen.add(p);
+        const ids=[],parts=[];
+        for(let j=0;j<words.length;j++){ids.push(idx[p+j]);parts.push(v.toks[idx[p+j]].n);}
+        const f=parts.join(' ');
+        forms.set(f,(forms.get(f)||0)+1);
+        raw.push({v,ids,f});
+      }
     }
-    if(c){res.total+=c;res.per[v.s]+=c;res.verses.push({v,hits});}
+  }
+  return {raw,forms,q,mode,terms:terms.length};
+}
+function tally(r,excl){
+  const res={total:0,verses:[],per:new Array(115).fill(0)};
+  const byV=new Map();
+  for(const h of r.raw){
+    if(excl.has(h.f))continue;
+    res.total++;res.per[h.v.s]++;
+    let e=byV.get(h.v);if(!e){e={v:h.v,hits:new Set()};byV.set(h.v,e);res.verses.push(e);}
+    for(const i of h.ids)e.hits.add(i);
   }
   return res;
 }
+/* ---------- English input ---------- */
+/* keys (meanings and common transliterations) | Arabic query | label | mode | forms left out */
+const GLOSS=[
+ ['allah|god|allaah','الله','Allah'],
+ ['lord|rabb|rab','رب','Lord (rabb)'],
+ ['dunya|dunia|duniya|world|this world|worldly life','الدنيا','this world (dunyā)'],
+ ['akhira|akhirah|aakhira|akhirat|hereafter|afterlife|the hereafter','الآخرة','the Hereafter (ākhira)','prefix',['اخره','اخرتنا']],
+ ['insan|insaan|human|human being','الإنسان','human being (insān)'],
+ ['people|mankind|nas|naas|an-nas','الناس','people (an-nās)'],
+ ['jinn|jin|djinn|genie','الجن','jinn','prefix',['جنه','وجنه','جن','وجني']],
+ ['heart|hearts|qalb|qulub|quloob|qalbun','قلب، قلبين، قلوب','heart (qalb), hearts (qulūb)'],
+ ['jesus|isa|eesa|essa','عيسى','Jesus (ʿĪsā)'],
+ ['adam|aadam','آدم','Adam'],
+ ['moses|musa|moosa','موسى','Moses (Mūsā)'],
+ ['abraham|ibrahim|ibraheem','إبراهيم','Abraham (Ibrāhīm)'],
+ ['noah|nuh|nooh','نوح','Noah (Nūḥ)'],
+ ['mary|maryam|mariam','مريم','Mary (Maryam)'],
+ ['muhammad|mohammed|muhammed|mohammad','محمد','Muhammad'],
+ ['joseph|yusuf|yousuf|yusef','يوسف','Joseph (Yūsuf)'],
+ ['pharaoh|firaun|firawn|firon','فرعون','Pharaoh (Firʿawn)'],
+ ['satan|shaytan|shaitan|devil|devils|shayatin','الشيطان، الشياطين','Satan (shayṭān), devils'],
+ ['iblis|iblees','إبليس','Iblīs'],
+ ['angel|angels|malaika|malaikah|malaaika','ملائكة','angels (malāʾika)'],
+ ['paradise|garden|gardens|jannah|janna|jannat|jannah','جنة، جنات، جنتين، جنتان','garden / Paradise (janna), gardens'],
+ ['hell|jahannam|jahanam','جهنم','Hell (jahannam)'],
+ ['fire|nar|naar','النار','the Fire (an-nār)'],
+ ['sky|heaven|heavens|sama|samaa|samawat|samawaat','السماء، السماوات','sky / heavens (samāʾ, samāwāt)'],
+ ['earth|land|ard|ardh|arz','الأرض','earth (arḍ)'],
+ ['sun|shams','الشمس','sun (shams)'],
+ ['moon|qamar','القمر','moon (qamar)'],
+ ['star|stars|najm|nujum','نجم، النجوم','star (najm), stars (nujūm)'],
+ ['night|layl|lail|lail','الليل','night (layl)'],
+ ['day|yawm|youm|yaum','يوم','day (yawm)'],
+ ['day of judgment|day of judgement|day of resurrection|yawm al-qiyama|yawm al qiyamah|qiyama|qiyamah','يوم القيامة','Day of Resurrection (yawm al-qiyāma)'],
+ ['sea|bahr','البحر','sea (baḥr)'],
+ ['water|maa|ma\'','ماء','water (māʾ)'],
+ ['book|kitab|kitaab','الكتاب','the Book (kitāb)'],
+ ['quran|koran|qur\'an|qoran','القرآن','the Qurʾān'],
+ ['prayer|salah|salat|salaat|namaz','الصلاة','prayer (ṣalāh)'],
+ ['charity|zakat|zakah|zakaat','الزكاة','zakāh'],
+ ['patience|sabr','الصبر، صبرا','patience (ṣabr)'],
+ ['patient|sabirin|saabireen|sabireen','الصابرين، الصابرون','the patient (ṣābirīn)'],
+ ['mercy|rahma|rahmah|rahmat','رحمة','mercy (raḥma)'],
+ ['forgiveness|maghfira|maghfirah','مغفرة','forgiveness (maghfira)'],
+ ['truth|haqq|haq','الحق','truth (ḥaqq)'],
+ ['light|nur|noor','النور، نورا','light (nūr)'],
+ ['darkness|darknesses|zulumat|dhulumat','الظلمات','darkness (ẓulumāt)'],
+ ['knowledge|ilm','العلم، علما','knowledge (ʿilm)'],
+ ['guidance|huda|hudaa','الهدى، هدى','guidance (hudā)'],
+ ['soul|self|nafs|souls|anfus','نفس، النفس، أنفس','soul / self (nafs), souls (anfus)'],
+ ['death|mawt|maut','الموت','death (mawt)'],
+ ['life|hayat|hayah|hayaat','الحياة','life (ḥayāh)'],
+ ['believer|believers|mumin|mu\'min|muminun|mu\'minin|mumineen','مؤمن، مؤمنين، مؤمنون، المؤمنين، المؤمنون','believer(s) (muʾmin)'],
+ ['cave|kahf|al-kahf|alkahf','الكهف','the Cave (al-kahf)'],
+ ['dog|kalb','كلب','dog (kalb)'],
+ ['peace|salam|salaam','سلام، السلام','peace (salām)'],
+ ['hour|saa|sa\'a|saah|the hour','الساعة','the Hour (as-sāʿa)'],
+ ['prophet|prophets|nabi|nabiy|anbiya|nabiyyin','نبي، النبيين، أنبياء','prophet (nabī), prophets'],
+ ['messenger|messengers|rasul|rasool|rusul','رسول، رسل','messenger (rasūl), messengers (rusul)'],
+ ['means|cause|sabab|asbab','سبب، سببا، أسباب، الأسباب','means / way (sabab, asbāb)'],
+ ['anyone|ahad|ahadan','أحدا','anyone (aḥadan)','exact'],
+ ['until when|hatta idha|hatta itha','حتى إذا','until, when (ḥattā idhā)'],
+ ['faith|iman|eeman|imaan','الإيمان، إيمان، إيمانا','faith (īmān)'],
+ ['islam|islaam','الإسلام','Islam (al-islām)'],
+ ['muslim|muslims|muslimin|muslimeen|muslimun','مسلم، مسلمين، مسلمون، المسلمين، المسلمون','Muslim(s)'],
+ ['taqwa|piety|god-consciousness','التقوى، تقوى','piety (taqwā)'],
+ ['gratitude|thanks|shukr','شكر، الشكر، شكرا','gratitude (shukr)'],
+ ['remembrance|dhikr|zikr|thikr','ذكر، الذكر، ذكرا','remembrance (dhikr)'],
+ ['repentance|tawba|tawbah|taubah','توبة، التوبة','repentance (tawba)'],
+ ['striving|jihad','جهاد، الجهاد','striving (jihād)'],
+ ['path|way|sirat|siraat|straight path','صراط، الصراط','path (ṣirāṭ)'],
+ ['wisdom|hikma|hikmah','الحكمة، حكمة','wisdom (ḥikma)'],
+ ['spirit|ruh|rooh','روح، الروح','spirit (rūḥ)'],
+ ['provision|sustenance|rizq','رزق، الرزق، رزقا','provision (rizq)'],
+ ['disbelief|kufr|kufur','كفر، الكفر','disbelief (kufr)'],
+ ['disbelievers|kafirun|kafirin|kafireen|kuffar','الكافرين، الكافرون، كافرين، الكفار','disbelievers (kāfirūn)'],
+ ['polytheism|shirk','شرك، الشرك','associating partners (shirk)'],
+ ['trial|fitna|fitnah','فتنة، الفتنة','trial (fitna)'],
+ ['creation|khalq','خلق، الخلق','creation (khalq)'],
+ ['dawn|fajr','الفجر','dawn (fajr)'],
+ ['forenoon|duha|dhuha','الضحى','forenoon (ḍuḥā)'],
+ ['time|asr','العصر','time / afternoon (ʿaṣr)'],
+ ['king|malik','ملك، الملك','king / sovereignty (malik, mulk); same spelling'],
+ ['good|khayr|khair','خير، خيرا','good (khayr)'],
+ ['evil|sharr|shar','شر، الشر','evil (sharr)'],
+ ['justice|adl|qist','العدل، بالقسط، القسط','justice (ʿadl, qisṭ)'],
+ ['aaron|harun|haroon|haaroon','هارون','Aaron (Hārūn)'],
+ ['david|dawud|dawood|daud|dāwūd','داود، داوود','David (Dāwūd)'],
+ ['solomon|sulayman|sulaiman|suleiman','سليمان','Solomon (Sulaymān)'],
+ ['jonah|yunus|younus|yunis','يونس','Jonah (Yūnus)'],
+ ['job|ayyub|ayub|ayoub','أيوب','Job (Ayyūb)'],
+ ['zechariah|zakariya|zakariyya|zakaria','زكريا','Zechariah (Zakariyyā)'],
+ ['john|yahya|yahia','يحيى','John (Yaḥyā); same spelling as the verb “he lives”'],
+ ['ishmael|ismail|isma\'il|ismaeel','إسماعيل','Ishmael (Ismāʿīl)'],
+ ['isaac|ishaq|is-haq|ishaaq','إسحاق','Isaac (Isḥāq)'],
+ ['jacob|yaqub|yaqoob|ya\'qub|yakub','يعقوب','Jacob (Yaʿqūb)'],
+ ['lot|lut|loot','لوط','Lot (Lūṭ)'],
+ ['hud|hood','هود','Hūd (also the plural “Jews” has the same spelling)'],
+ ['salih|saleh|saalih','صالح','Ṣāliḥ (also “righteous”, same spelling)'],
+ ['shuayb|shoaib|shuaib|shu\'ayb','شعيب','Shuʿayb'],
+ ['idris|idrees','إدريس','Idrīs'],
+ ['elijah|ilyas|ilyaas','إلياس','Elijah (Ilyās)'],
+ ['luqman|lukman','لقمان','Luqmān'],
+ ['mecca|makka|makkah|bakka|bakkah','مكة، بكة','Mecca (Makka, Bakka)'],
+ ['kaaba|ka\'ba|kaabah','الكعبة','the Kaʿba'],
+ ['hajj|haj|pilgrimage','الحج، حج','pilgrimage (ḥajj)'],
+ ['qibla|qiblah','قبلة، القبلة','qibla'],
+ ['merciful|rahim|raheem|ar-rahim','الرحيم، رحيم','the Merciful (raḥīm)'],
+ ['most merciful|rahman|ar-rahman|rahmaan','الرحمن','the Most Merciful (ar-raḥmān)'],
+ ['righteousness|birr','البر','righteousness (al-birr)'],
+ ['revelation|wahy|wahi','وحي، الوحي، وحيا','revelation (waḥy)'],
+ ['trust|amana|amanah','الأمانة، أمانة، الأمانات','trust (amāna)'],
+ ['success|falah|felah','الفلاح','success (falāḥ)'],
+ ['charity|sadaqa|sadaqah','صدقة، الصدقات، صدقات','charity (ṣadaqa)'],
+ ['witness|shahid|shaheed|martyr','شهيد، شهيدا، الشهداء، شهداء','witness (shahīd)'],
+ ['badr','ببدر','Badr'],
+ ['psalms|zabur|zaboor','زبور، الزبور، زبورا','Psalms (zabūr)'],
+ ['torah|tawrat|tawrah','التوراة','Torah (tawrāh)'],
+ ['gospel|injil|injeel','الإنجيل','Gospel (injīl)'],
+ ['verse|verses|sign|signs|ayah|ayat|aya|aayat','آية، آيات','verse / sign (āya), verses (āyāt)'],
+ ['surah|sura|chapter','سورة','sūra'],
+ ['reckoning|hisab|hisaab','الحساب، حساب','reckoning (ḥisāb)'],
+ ['nation|community|ummah|umma','أمة','community (umma)'],
+ ['dhul-qarnayn|dhul qarnayn|zulqarnain|dhulqarnayn|qarnayn','القرنين','Dhul-Qarnayn'],
+ ['gog|magog|yajuj|majuj|gog and magog|yajuj majuj','يأجوج، مأجوج','Gog and Magog (Yaʾjūj, Maʾjūj)'],
+];
+const GMAP=new Map();
+for(const g of GLOSS)for(const k of g[0].split('|'))if(!GMAP.has(k))GMAP.set(k,g);
+const latinKey=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[‘’ʿʾ`]/g,"'").replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
+const isLatin=s=>/[A-Za-z]/.test(s);
+
+/* transliteration: each Latin sound → possible Arabic letters (first = most usual) */
+const CONS={b:['ب'],p:['ب'],t:['ت','ط'],th:['ث'],j:['ج'],h:['ه','ح'],kh:['خ'],d:['د','ض'],dh:['ذ','ظ','ض'],r:['ر'],z:['ز','ظ'],s:['س','ص'],sh:['ش'],f:['ف'],v:['ف'],q:['ق'],k:['ك','ق'],l:['ل'],m:['م'],n:['ن'],w:['و'],y:['ي'],g:['غ','ج'],gh:['غ'],c:['ك','ق','س'],x:['كس'],"'":['ء','ع','ا',''],'3':['ع'],'2':['ء'],'7':['ح'],'5':['خ'],'9':['ص'],'6':['ط'],'8':['ق']};
+function opts(tok,pos){/* [letter, weight]; pos: 0 first, 1 middle, 2 last */
+  const V={
+    a:[[['ا',1],['ع',.4]],[['',1],['ا',.6],['ع',.3],['اع',.2]],[['ا',1],['ه',1],['ي',.5],['',.4]]],
+    i:[[['ا',1],['اي',.6],['ع',.4]],[['',1],['ي',.6]],[['ي',1],['',.5]]],
+    u:[[['ا',1],['او',.6],['ع',.4]],[['',1],['و',.6]],[['و',1],['',.5]]],
+    A:[[['ا',1],['ع',.5]],[['ا',1],['ع',.4]],[['ا',1],['ي',.8],['اء',.6]]],
+    I:[[['اي',1],['ا',.5],['عي',.4]],[['ي',1]],[['ي',1]]],
+    U:[[['او',1],['ا',.5],['عو',.4]],[['و',1]],[['و',1]]]};
+  if(V[tok])return V[tok][pos];
+  if(tok==='t'&&pos===2)return [['ت',1],['ه',.8],['ط',.3]];
+  if(tok==="'")return [['ء',1],['ع',1],['ا',.6],['',.5]];
+  const c=CONS[tok];if(!c)return [['',1]];
+  return c.map((x,j)=>[x,j?.3:1]);
+}
+function latinTokens(w){
+  w=w.normalize('NFD').replace(/([aiu])̄/g,(m,v)=>v.toUpperCase()).replace(/[̀-ͯ]/g,'');
+  w=w.replace(/[‘’ʿʾ`]/g,"'").replace(/â/g,'A').replace(/î/g,'I').replace(/û/g,'U');
+  w=w.replace(/e/g,'i').replace(/o/g,'u').toLowerCase().replace(/[^a-z'0-9]/g,'');
+  w=w.replace(/aa/g,'A').replace(/ii|iy(?=[^aiu]|$)/g,'I').replace(/uu|uw(?=[^aiu]|$)/g,'U');
+  w=w.replace(/([bcdfghjklmnpqrstvwxyz])\1/g,'$1');
+  let outs=[[]];
+  for(let i=0;i<w.length;){
+    const two=w.slice(i,i+2);
+    if(['sh','th','dh','kh','gh'].includes(two)){
+      const joined=outs.map(o=>o.concat([two]));
+      const split=outs.length<8?outs.map(o=>o.concat([two[0],two[1]])):[];
+      outs=joined.concat(split);i+=2;
+    }else{outs=outs.map(o=>o.concat([w[i]]));i++;}
+  }
+  return outs;
+}
+let STEMS=null;
+function buildStems(){/* every bare stem a written form could come from, with its frequency */
+  STEMS=new Map();
+  const pre=[];for(const c of ['','و','ف']){for(const p of ['','ب','ك','ل'])pre.push([c+p,true]);for(const p of ['','ب','ك'])pre.push([c+p+'ال',false]);pre.push([c+'لل',false]);}
+  const add=(k,n)=>{if(k.length>=2)STEMS.set(k,(STEMS.get(k)||0)+n);};
+  for(const [f,n] of DB.formCount){
+    if(f==='الله'||f==='لله'){add('الله',n);continue;}
+    const seen=new Set();
+    for(const [p,canSuf] of pre){
+      if(!f.startsWith(p))continue;const r=f.slice(p.length);
+      const cand=[r];
+      if(canSuf)for(const x of SUF)if(r.endsWith(x)&&r.length-x.length>=2){const b=r.slice(0,-x.length);cand.push(b);if(b.endsWith('ت'))cand.push(b.slice(0,-1)+'ه');}
+      for(const c of cand)if(!seen.has(c)){seen.add(c);add(c,n);}
+    }
+  }
+}
+function famCount(term){let n=0;for(const f of family(term))n+=DB.formCount.get(f)||0;return n;}
+function translit(word){
+  if(!STEMS)buildStems();
+  const k=latinKey(word);
+  let variants=[k];
+  const art=k.match(/^(?:al|el)[-' ](.{2,})$/)||k.match(/^[ae](?:sh|th|dh|[tdrzsnl])-(.{2,})$/);
+  if(art)variants=[art[1]];
+  else{const m=k.match(/^(?:al|el)(.{3,})$/);if(m)variants.push(m[1]);}
+  const scores=new Map();
+  for(const v of variants){
+   for(const [ti,toks] of latinTokens(v).entries()){
+    if(!toks.length)continue;
+    let paths=[['',ti?.5:1]];
+    toks.forEach((t,i)=>{
+      const o=opts(t,i===0?0:(i===toks.length-1?2:1));
+      const next=[];
+      for(const [s,w] of paths)for(const [c,cw] of o)next.push([s+c,w*cw]);
+      paths=next.length>60000?next.sort((a,b)=>b[1]-a[1]).slice(0,60000):next;
+    });
+    for(const [s,w] of paths){
+      const n=STEMS.get(s);if(!n)continue;
+      const sc=w*Math.log(1+n)*(s.length<=2&&toks.length>=3?.15:1);
+      if(!scores.has(s)||scores.get(s)<sc)scores.set(s,sc);
+    }
+   }
+  }
+  return [...scores.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([ar])=>({ar,n:famCount(ar)})).filter(x=>x.n>0).slice(0,6);
+}
+function resolveLatin(text){
+  const k=latinKey(text);
+  if(GMAP.has(k)){const g=GMAP.get(k);return {kind:'gloss',ar:g[1],label:g[2],mode:g[3]||'prefix',excl:g[4]||[]};}
+  const words=k.split(' ').filter(Boolean);
+  if(words.length===1){
+    const c=translit(words[0]);if(!c.length)return null;
+    return {kind:'translit',ar:c[0].ar,alts:c};
+  }
+  const parts=[];
+  for(const w of words){
+    const art=w.match(/^(?:al|el)[-'](.{2,})$/)||w.match(/^[ae](?:sh|th|dh|[tdrzsnl])-(.{2,})$/);
+    const base=art?art[1]:w;
+    const g=GMAP.get(w)||GMAP.get(base);
+    if(g&&!g[1].includes('،')){let a=norm(g[1]);if(art&&!a.startsWith('ال'))a='ال'+a;parts.push(a);continue;}
+    const c=translit(base);if(!c.length)return null;
+    parts.push((art?'ال':'')+c[0].ar);
+  }
+  return {kind:'translit',ar:parts.join(' '),alts:[]};
+}
+function suggestFor(text){
+  const k=latinKey(text);if(k.length<2)return [];
+  const out=[],used=new Set();
+  for(const g of GLOSS){
+    const hit=g[0].split('|').find(x=>x.startsWith(k)&&x!==k);
+    if(hit&&!used.has(g)){used.add(g);out.push([hit,g]);}
+    if(out.length>=8)break;
+  }
+  return out;
+}
+function renderSuggest(){
+  const box=$('suggest');
+  const list=isLatin(state.q)?suggestFor(state.q):[];
+  box.hidden=!list.length;
+  box.innerHTML=list.map(([k,g])=>'<button class="chip" type="button" data-k="'+esc(k)+'">'+esc(k)+' <span class="ar" lang="ar">'+esc(g[1].split('،')[0])+'</span></button>').join('');
+}
 function renderSearch(){
-  const q=norm(state.q);
+  renderSuggest();
   const box=$('results');
+  let query=state.q,mode=state.m,info=null;
+  const li=$('latinInfo');li.hidden=true;
+  if(isLatin(state.q)){
+    if(!latinKey(state.q)){box.hidden=true;cur=null;return;}
+    info=resolveLatin(state.q);
+    box.hidden=false;
+    if(!info){
+      li.hidden=false;li.innerHTML='<p class="latin">No Arabic word in the Quran matches “'+esc(state.q.trim())+'”. Try another spelling (for example <i>qalb, dunya, sabr, rahma</i>), an English word like <i>heart</i>, or type in Arabic.</p>';
+      cur={total:0,verses:[],per:new Array(115).fill(0),forms:new Map(),excl:new Set()};
+      $('sumBig').textContent='';$('sumSub').textContent='';$('formsHead').hidden=true;$('forms').innerHTML='';renderSurahRows();renderVerses();return;
+    }
+    query=info.ar;if(info.kind==='gloss')mode=info.mode;
+    li.hidden=false;
+    li.innerHTML='<div class="latin">'+(info.kind==='gloss'?'“'+esc(state.q.trim())+'” → <bdi class="ar" lang="ar" dir="rtl">'+esc(info.ar)+'</bdi> · '+esc(info.label):'Spelled in Arabic as <bdi class="ar" lang="ar" dir="rtl">'+esc(info.ar)+'</bdi> (best match in the Quran for “'+esc(state.q.trim())+'”).')
+      +((info.alts&&info.alts.length>1)?'<div class="alts"><span class="small">Not it? Try:</span>'+info.alts.slice(1).map(a=>'<button class="alt" type="button" data-ar="'+esc(a.ar)+'"><bdi class="ar" lang="ar" dir="rtl">'+esc(a.ar)+'</bdi><b class="cnt">'+fmt(a.n)+'</b></button>').join('')+'</div>':'')
+      +'<div class="small" style="margin-top:4px">Showing the Arabic search below. Click a form to leave it out, or type the Arabic yourself for full control.</div></div>';
+  }
+  const q=norm(query.replace(/[،,؛;+]/g,' '));
   if(!q){box.hidden=true;cur=null;return;}
-  cur=search(q,state.m);
+  const r=search(query,mode);
+  const excl=new Set(state.x.filter(f=>r.forms.has(f)));
+  cur=Object.assign(tally(r,excl),{forms:r.forms,excl});
   box.hidden=false;
   const nS=cur.per.reduce((a,c)=>a+(c>0?1:0),0);
   $('sumBig').textContent=fmt(cur.total)+(cur.total===1?' occurrence':' occurrences');
-  $('sumSub').textContent=cur.total?('in '+fmt(cur.verses.length)+' verse'+(cur.verses.length===1?'':'s')+' across '+nS+' surah'+(nS===1?'':'s')):'No match. Try “Contains these letters”, or type the word with or without ال.';
-  const forms=[...cur.forms.entries()].sort((a,b)=>b[1]-a[1]).slice(0,14);
-  $('forms').innerHTML=forms.map(([f,c])=>'<span><bdi class="ar" lang="ar" dir="rtl">'+esc(f)+'</bdi><b class="cnt">'+fmt(c)+'</b></span>').join('');
+  $('sumSub').textContent=cur.total?('in '+fmt(cur.verses.length)+' verse'+(cur.verses.length===1?'':'s')+' across '+nS+' surah'+(nS===1?'':'s')+(excl.size?' · '+excl.size+' form'+(excl.size===1?'':'s')+' left out':'')):(r.forms.size?'All forms are left out. Click a form to count it again.':'No match. Try “Contains these letters”.');
+  const all=[...r.forms.entries()].sort((a,b)=>b[1]-a[1]);
+  const lim=state.allForms?all.length:24;
+  $('formsHead').hidden=!all.length;
+  $('forms').innerHTML=all.slice(0,lim).map(([f,c])=>'<button type="button" class="form" data-f="'+esc(f)+'" aria-pressed="'+(!excl.has(f))+'" title="'+(excl.has(f)?'Left out: click to count':'Counted: click to leave out')+'"><bdi class="ar" lang="ar" dir="rtl">'+esc(f)+'</bdi><b class="cnt">'+fmt(c)+'</b></button>').join('')+(all.length>lim?'<button type="button" class="btn" id="allForms">Show all '+all.length+' forms</button>':'');
   renderSurahRows();
   renderVerses();
 }
@@ -438,7 +739,7 @@ function showTab(t){
 function writeHash(){
   const p=new URLSearchParams();
   p.set('tab',state.tab);
-  if(state.tab==='search'){if(state.q)p.set('q',state.q);p.set('m',state.m);if(state.s)p.set('s',state.s);}
+  if(state.tab==='search'){if(state.q)p.set('q',state.q);p.set('m',state.m);if(state.x.length)p.set('x',state.x.join(','));if(state.s)p.set('s',state.s);}
   if(state.tab==='read'){p.set('s',state.rs);if(state.rv)p.set('v',state.rv);}
   history.replaceState(null,'','#'+p.toString());
 }
@@ -448,7 +749,8 @@ function applyHash(){
   if(tab==='search'){
     state.q=p.get('q')||'';
     state.m=['prefix','exact','contains'].includes(p.get('m'))?p.get('m'):'prefix';
-    state.s=+p.get('s')||0;state.shown=PAGE;
+    state.s=+p.get('s')||0;state.shown=PAGE;state.allForms=false;
+    state.x=(p.get('x')||'').split(',').map(norm).filter(Boolean);
     $('q').value=state.q;
     document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===state.m);
     renderSearch();
@@ -460,15 +762,23 @@ function applyHash(){
 }
 
 /* ---------- wiring ---------- */
-const CHIPS=[['الله','Allah','prefix'],['الدنيا','Dunya','prefix'],['الآخرة','Akhira','prefix'],['إنسان','Insan','prefix'],['الجن','Jinn','prefix'],['عيسى','Isa','prefix'],['آدم','Adam','prefix'],['أحدا','Aḥadan','exact'],['سببا','Sabab','exact'],['صبرا','Ṣabran','exact'],['حتى إذا','Ḥattā idhā','prefix']];
+const CHIPS=[['الله','Allah','prefix',[]],['الدنيا','Dunya','prefix',[]],['الآخرة','Akhira','prefix',['اخره','اخرتنا']],['الإنسان','Insan','prefix',[]],['الجن','Jinn','prefix',['جنه','وجنه','جن','وجني']],['عيسى','Isa','prefix',[]],['آدم','Adam','prefix',[]],['قلب، قلبين، قلوب','Qalb (heart)','prefix',[]],['أحدا','Aḥadan','exact',[]],['سببا','Sabab','exact',[]],['صبرا','Ṣabran','exact',[]],['حتى إذا','Ḥattā idhā','prefix',[]]];
 function init(){
   $('chips').innerHTML=CHIPS.map((c,i)=>'<button class="chip" type="button" data-i="'+i+'"><span class="ar" lang="ar">'+esc(c[0])+'</span><small>'+esc(c[1])+'</small></button>').join('');
   $('surahSel').innerHTML=NAMES.map((n,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+esc(n)+'</option>').join('');
   $('notice').textContent=DB.notice||'(notice not found in the text file)';
   let t=null;
-  $('q').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{state.q=e.target.value;state.s=0;state.shown=PAGE;renderSearch();writeHash();},160);});
-  document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{state.m=r.value;state.s=0;state.shown=PAGE;renderSearch();writeHash();}));
-  $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const c=CHIPS[+b.dataset.i];state.q=c[0];state.m=c[2];state.s=0;state.shown=PAGE;$('q').value=c[0];document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===state.m);renderSearch();writeHash();});
+  $('q').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{state.q=e.target.value;state.s=0;state.x=[];if(isLatin(state.q)){const g=GMAP.get(latinKey(state.q));if(g&&g[4])state.x=g[4].slice();}state.allForms=false;state.shown=PAGE;renderSearch();writeHash();},160);});
+  document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{state.m=r.value;state.s=0;state.x=[];state.allForms=false;state.shown=PAGE;renderSearch();writeHash();}));
+  $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const c=CHIPS[+b.dataset.i];state.q=c[0];state.m=c[2];state.x=c[3].slice();state.allForms=false;state.s=0;state.shown=PAGE;$('q').value=c[0];document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===state.m);renderSearch();writeHash();});
+  $('suggest').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const g=GMAP.get(b.dataset.k);state.q=b.dataset.k;$('q').value=state.q;state.x=(g&&g[4])?g[4].slice():[];state.s=0;state.allForms=false;state.shown=PAGE;renderSearch();writeHash();});
+  $('latinInfo').addEventListener('click',e=>{const b=e.target.closest('.alt');if(!b)return;state.q=b.dataset.ar;$('q').value=state.q;state.x=[];state.s=0;state.allForms=false;state.shown=PAGE;renderSearch();writeHash();});
+  $('forms').addEventListener('click',e=>{
+    if(e.target.closest('#allForms')){state.allForms=true;renderSearch();return;}
+    const b=e.target.closest('.form');if(!b)return;const f=b.dataset.f;
+    state.x=state.x.includes(f)?state.x.filter(y=>y!==f):state.x.concat([f]);
+    state.s=0;state.shown=PAGE;renderSearch();writeHash();
+  });
   $('sortCount').addEventListener('click',()=>{state.sort='count';if(cur)renderSurahRows();});
   $('sortOrder').addEventListener('click',()=>{state.sort='order';if(cur)renderSurahRows();});
   $('surahRows').addEventListener('click',e=>{const b=e.target.closest('.rowbtn');if(!b)return;state.s=+b.dataset.s;state.shown=PAGE;renderVerses();writeHash();$('vHead').scrollIntoView({behavior:'smooth',block:'start'});});
@@ -485,7 +795,7 @@ function init(){
   $('loading').hidden=true;
   applyHash();
 }
-fetch('quran-simple.txt').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(txt=>{parse(txt);init();window.__QE={DB,norm,search,state};}).catch(err=>{
+fetch('quran-simple.txt').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(txt=>{parse(txt);init();window.__QE={DB,norm,search,tally,family,state,resolveLatin,translit};}).catch(err=>{
   $('loading').innerHTML='<span class="err">Could not load quran-simple.txt ('+esc(String(err.message||err))+'). Open this page from a web server such as GitHub Pages; browsers block loading local files directly.</span>';
 });
 })();
