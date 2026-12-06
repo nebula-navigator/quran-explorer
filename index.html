@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quran Explorer</title>
+<meta name="description" content="Search and count words across the whole Quran, read any surah, and see what stands out in Surah Al-Kahf. Arabic text from the Tanzil Project.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Fraunces:opsz,wght@9..144,500;9..144,650&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f0e4; --surface:#fffdf7; --ink:#1b2b25; --muted:#5d6a63;
+  --accent:#1d6b58; --accent-ink:#ffffff; --line:#e0d6c0; --soft:#ece6d6;
+  --mark:#f4de8f; --kahf:#e6f0e4;
+  --ar:'Amiri Quran','Amiri','Scheherazade New','Noto Naskh Arabic','Traditional Arabic',serif;
+  --head:'Fraunces',Georgia,'Times New Roman',serif;
+  --ui:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1815;--surface:#15211c;--ink:#e7eee9;--muted:#9bada2;--accent:#5cc3a4;--accent-ink:#0b1410;--line:#25352e;--soft:#1c2b25;--mark:#6a5a20;--kahf:#1b2e25}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--ui)}
+a{color:var(--accent)}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+header.top{padding:28px 0 0}
+h1{font:650 clamp(1.7rem,4.5vw,2.4rem)/1.15 var(--head);margin:0 0 6px;letter-spacing:-.01em}
+.tag{margin:0 0 18px;color:var(--muted);max-width:60ch}
+nav.tabs{border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:5}
+nav.tabs{overflow-x:auto}
+.tabrow{display:flex;gap:4px}
+nav.tabs button{font:inherit;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+nav.tabs button:focus-visible,.chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{padding:20px 0 40px}
+.view[hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+.card h2,.card h3{font-family:var(--head);margin:0 0 8px}
+h2{font-size:1.35rem} h3{font-size:1.1rem}
+.lbl{display:block;font-weight:600;margin-bottom:6px}
+.ar,.ar-input{font-family:var(--ar)}
+.ar-input{width:100%;font-size:1.7rem;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.modes{border:0;padding:0;margin:12px 0 4px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.modes label{cursor:pointer;font-size:.95rem}
+.hint,.small{color:var(--muted);font-size:.9rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font:inherit;display:inline-flex;align-items:baseline;gap:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:5px 12px;border-radius:999px;cursor:pointer}
+.chip .ar{font-size:1.25rem;line-height:1.4}
+.chip small{color:var(--muted)}
+.chip:hover{border-color:var(--accent)}
+.big{font:650 1.6rem/1.2 var(--head);margin:0}
+.sub{margin:4px 0 0;color:var(--muted)}
+.forms{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px}
+.forms>span{background:var(--soft);padding:2px 10px;border-radius:8px;display:inline-flex;align-items:baseline;gap:8px;direction:ltr}
+.forms .ar{font-size:1.2rem}
+.forms .cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;font-size:.9rem}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:600;color:var(--muted);white-space:nowrap}
+th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.kahf td{background:var(--kahf)}
+.rowbtn{font:inherit;background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.bar{height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.btn{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:8px;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.verse{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.verse:last-child{border-bottom:0}
+.verse .ref{font-size:.85rem;white-space:nowrap;padding-top:.7rem}
+.verse .ar{margin:0;font-size:1.65rem;line-height:2.15;direction:rtl;text-align:right}
+.verse.flash{background:var(--kahf)}
+mark{background:var(--mark);color:inherit;border-radius:4px;padding:0 2px}
+.sel{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.filter{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:min(100%,260px)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 6px}
+.stat{background:var(--soft);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font:650 1.4rem/1.2 var(--head)}
+.stat span{color:var(--muted);font-size:.9rem}
+.prose p{margin:.5em 0}
+.prose ul{padding-left:1.2em;margin:.4em 0}
+.prose li{margin:.3em 0}
+.try{white-space:nowrap;font-size:.85rem}
+.note{border-left:3px solid var(--accent);padding:6px 12px;background:var(--soft);border-radius:0 8px 8px 0;margin:10px 0}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--muted);font-size:.9rem}
+footer pre{white-space:pre-wrap;font:.8rem/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:10px;border-radius:8px;overflow-x:auto}
+#loading{padding:30px 0;color:var(--muted)}
+.err{color:#b3261e}
+@media (prefers-color-scheme:dark){.err{color:#ff8a80}}
+@media (max-width:560px){
+  .tabrow{gap:0}
+  nav.tabs button{padding:10px 9px;font-size:.95rem}
+  .verse{grid-template-columns:1fr}
+  .verse .ref{padding-top:0}
+  .verse .ar{font-size:1.5rem}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Quran Explorer</h1>
+  <p class="tag">Search and count words across the whole Quran, read any surah, and see what stands out in Surah Al-Kahf.</p>
+</div></header>
+<nav class="tabs" role="tablist" aria-label="Sections"><div class="wrap tabrow">
+  <button role="tab" data-tab="search" aria-selected="true">Search &amp; count</button>
+  <button role="tab" data-tab="read" aria-selected="false">Read</button>
+  <button role="tab" data-tab="surahs" aria-selected="false">Surahs</button>
+  <button role="tab" data-tab="kahf" aria-selected="false">Al-Kahf</button>
+</div></nav>
+
+<main class="wrap">
+<div id="loading" role="status">Loading the Quran text…</div>
+<noscript><p class="err">This page needs JavaScript to load the text.</p></noscript>
+
+<!-- SEARCH -->
+<section id="view-search" class="view" hidden>
+  <div class="card">
+    <label for="q" class="lbl">Type an Arabic word or phrase</label>
+    <input id="q" class="ar-input" type="search" dir="rtl" lang="ar" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثال: الدنيا">
+    <fieldset class="modes" aria-label="Match mode">
+      <label><input type="radio" name="mode" value="prefix" checked> Whole word + attached و ف ب ل ك ال</label>
+      <label><input type="radio" name="mode" value="exact"> Exact written form</label>
+      <label><input type="radio" name="mode" value="contains"> Contains these letters</label>
+    </fieldset>
+    <p class="hint">Diacritics and hamza/alif variants are ignored. Two or more words search for the phrase. <span id="exampleHint"></span></p>
+    <div class="chips" id="chips" aria-label="Quick examples"></div>
+  </div>
+  <div id="results" hidden>
+    <div class="card">
+      <p class="big" id="sumBig"></p>
+      <p class="sub" id="sumSub"></p>
+      <div class="forms" id="forms"></div>
+      <div class="toolbar" style="margin-top:12px"><button class="btn" id="copyLink" type="button">Copy link to this search</button><span class="small" id="copyMsg" role="status"></span></div>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h3 style="margin:0 auto 0 0">By surah</h3>
+        <button class="btn" id="sortCount" type="button" aria-pressed="true">By count</button>
+        <button class="btn" id="sortOrder" type="button" aria-pressed="false">By surah order</button></div>
+      <div class="scroll"><table><thead><tr><th>Surah</th><th class="num">Count</th><th class="num">Per 1,000 words</th><th style="width:30%"><span class="small">Relative</span></th></tr></thead><tbody id="surahRows"></tbody></table></div>
+      <p class="small">Click a surah to list its matching verses below.</p>
+    </div>
+    <div class="card">
+      <div class="toolbar"><h3 style="margin:0 auto 0 0" id="vHead">Verses</h3><button class="btn" id="clearS" type="button" hidden>Show all surahs</button></div>
+      <div id="verseList"></div>
+      <div class="toolbar" style="margin-top:10px"><button class="btn primary" id="more" type="button" hidden>Show more</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- READ -->
+<section id="view-read" class="view" hidden>
+  <div class="card">
+    <div class="toolbar">
+      <label for="surahSel" class="lbl" style="margin:0">Surah</label>
+      <select id="surahSel" class="sel"></select>
+      <button class="btn" id="prevS" type="button">&larr; Previous</button>
+      <button class="btn" id="nextS" type="button">Next &rarr;</button>
+    </div>
+    <p class="small" id="readInfo"></p>
+    <p class="small">Text is shown exactly as in the Tanzil file, so verse 1 of most surahs begins with the basmala.</p>
+  </div>
+  <div class="card" id="readText"></div>
+</section>
+
+<!-- SURAHS -->
+<section id="view-surahs" class="view" hidden>
+  <div class="card">
+    <h2>All 114 surahs</h2>
+    <div class="stats" id="totals"></div>
+    <p class="small">Words and letters are counted on this page from the text file (diacritics removed; the basmala that Tanzil prepends to verse 1 is not counted, except in Al-Fatihah where it is verse 1). Other sources count a little differently.</p>
+    <div class="toolbar"><label for="sfilter" class="small">Filter</label><input id="sfilter" class="filter" type="search" placeholder="name or number"></div>
+    <div class="scroll"><table><thead><tr id="shead"></tr></thead><tbody id="srows"></tbody></table></div>
+  </div>
+</section>
+
+<!-- KAHF -->
+<section id="view-kahf" class="view prose" hidden>
+  <div class="card">
+    <h2>Surah Al-Kahf (18)</h2>
+    <p>What the text itself shows when compared with the other 113 surahs. Everything here is a count or pattern in the written Arabic; the interpretive remarks are marked as such. Links open the search tab so you can check any number.</p>
+    <div class="stats">
+      <div class="stat"><b>110</b><span>verses</span></div>
+      <div class="stat"><b>1,583</b><span>words</span></div>
+      <div class="stat"><b>6,552</b><span>letters</span></div>
+      <div class="stat"><b>14.4</b><span>words per verse (median 13)</span></div>
+    </div>
+    <p>12th longest surah by words (2.03% of the Quran) and 17th by verses. Longest verse: 18:19 (38 words). Shortest: 18:85 (2 words).</p>
+  </div>
+
+  <div class="card">
+    <h3>Structure</h3>
+    <p class="small">The section boundaries are one reading, not the only one.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Section</th><th>Range</th><th class="num">Verses</th><th class="num">Words</th><th class="num">Words/verse</th></tr></thead>
+      <tbody>
+        <tr><td>Opening: the Book</td><td>1–8</td><td class="num">8</td><td class="num">79</td><td class="num">9.9</td></tr>
+        <tr><td>Companions of the Cave</td><td>9–26</td><td class="num">18</td><td class="num">336</td><td class="num">18.7</td></tr>
+        <tr><td>Patience with the believers</td><td>27–31</td><td class="num">5</td><td class="num">113</td><td class="num">22.6</td></tr>
+        <tr><td>The two gardens</td><td>32–44</td><td class="num">13</td><td class="num">168</td><td class="num">12.9</td></tr>
+        <tr><td>Worldly life and the Day</td><td>45–49</td><td class="num">5</td><td class="num">91</td><td class="num">18.2</td></tr>
+        <tr><td>Adam and Iblis</td><td>50–59</td><td class="num">10</td><td class="num">170</td><td class="num">17.0</td></tr>
+        <tr><td>Musa and al-Khidr</td><td>60–82</td><td class="num">23</td><td class="num">302</td><td class="num">13.1</td></tr>
+        <tr><td>Dhul-Qarnayn</td><td>83–98</td><td class="num">16</td><td class="num">186</td><td class="num">11.6</td></tr>
+        <tr><td>Closing</td><td>99–110</td><td class="num">12</td><td class="num">138</td><td class="num">11.5</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>Rhyme</h3>
+    <p>109 of its 110 verses end in the same letter (alif), the sound “-ā”. The exception, 18:13, ends in alif maqsura (<span class="ar">هُدًى</span>), which sounds the same. Only 15% of verses in the whole Quran end this way.</p>
+    <p>Among surahs with 100 or more verses, only Al-Isra (17) is as uniform (99.1%). Among the 48 surahs with at least 50 verses, Al-Kahf ranks third for uniform endings (level with Al-Isra), behind Al-Qamar (54, all 55 verses end in “-r”).</p>
+  </div>
+
+  <div class="card">
+    <h3>Words and phrases that stand out</h3>
+    <ul>
+      <li><b>aḥadan</b> (“anyone”): 8 of its 20 uses in the whole Quran, at 18:19, 22, 26, 38, 42, 47, 49 and 110. <a class="try" href="#tab=search&amp;q=أحدا&amp;m=exact">see in text →</a></li>
+      <li><b>ṣabran</b> (“patience”): 5 of 8 uses. <a class="try" href="#tab=search&amp;q=صبرا&amp;m=exact">see in text →</a></li>
+      <li><b>rabbī</b> (“my Lord”): 13 of 101 uses, in 2% of the text. <a class="try" href="#tab=search&amp;q=ربي&amp;m=exact">see in text →</a></li>
+      <li><b>ḥattā idhā</b> (“until, when”): 8 times, double the next surah (Al-An‘am, 4). All fall in the two journey stories. <a class="try" href="#tab=search&amp;q=حتى إذا&amp;m=prefix">see in text →</a></li>
+      <li>“Indeed you will never be able to have patience with me” appears three times (18:67, 72, 75) and nowhere else.</li>
+      <li>Speech verbs (<i>qāla, qālū, qul…</i>) are about 3.1% of its words against a median of 0.8%, and 16 of them fall in 18:60–82, the Musa and al-Khidr dialogue.</li>
+      <li>276 of its 908 distinct written word forms (30%) appear nowhere else in the Quran. Among the 35 surahs of 800+ words only Yusuf (33%) is higher.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Only here</h3>
+    <ul>
+      <li>The companions of the cave, including the dog (<i>kalb</i>: 4 of the 5 uses of that word in the Quran), and <i>al-Raqīm</i> (once).</li>
+      <li>Dhul-Qarnayn (named 3 times, all in this surah). Yajuj and Majuj appear here (18:94) and in 21:96.</li>
+      <li>The journey of Musa and al-Khidr. Musa is named 136 times across 34 surahs but only twice here (18:60, 18:66); al-Khidr is not named.</li>
+      <li>Iblis is described as “of the jinn” (18:50), the one place the text says so.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Sky, sun and <i>sabab</i></h3>
+    <ul>
+      <li><b><i>sabab / asbāb</i></b> (“means, way, ties”) appears 9 times in the Quran and 4 of them are here (18:84, 85, 89, 92), the highest density of any surah of 300+ words. <a class="try" href="#tab=search&amp;q=سببا&amp;m=exact">see in text →</a></li>
+      <li>The other five: 2:166 (ties cut on the Day), 22:15, 38:10 and 40:36–37 (reaching the heavens by means). In those verses people seek <i>asbāb</i> upward to the sky; in Al-Kahf a <i>sabab</i> is given and leads along the earth to where the sun sets (18:86), where it rises (18:90) and to the two barriers. That contrast is my reading.</li>
+      <li>Sunrise and sunset words (<i>maghrib, maṭliʿ, ṭalaʿat, gharabat…</i>): 6 of the Quran's 36, third-densest of 61 surahs of 300+ words. The sun is mentioned 3 times (18:17, 86, 90). The moon and stars are not mentioned at all.</li>
+      <li>18:17: the sun “inclines away from their cave to the right when rising and passes by on the left when setting”, which fits an opening facing north for someone inside, in the northern hemisphere.</li>
+      <li>18:25, “three hundred years and they added nine”: 300 solar years equals about 309.2 lunar years (300 × 365.2422 ÷ 354.367). Commentators often read the verse this way, but it is only a suggestive fit: the match is to a whole number, which would land that close by chance about 42% of the time, and the verse does not say it is a calendar conversion.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Where it sits</h3>
+    <ul>
+      <li>Surah 18, with 18:1 the 2,141st of 6,236 verses (34.3%). About 48.5% of the Quran's words come before it and 49.5% after.</li>
+      <li>The halfway word of the whole Quran (word 38,900 of 77,800 in this count) falls inside Al-Kahf, at 18:77; by letters, at 18:73. A traditional account puts the middle word at <i>wa-l-yatalaṭṭaf</i> in 18:19; in this count that word sits at 48.9%, so the difference is a matter of how words are counted. The surah spans 48.5% to 50.5% either way. Since the mushaf is ordered roughly from longer to shorter surahs, the midpoint falling near surah 17–18 is expected and is not obviously a message.</li>
+      <li>It is one of four surahs that open with <i>al-ḥamdu lillāh</i> straight after the basmala (6, 18, 34, 35; Al-Fatiha has it in verse 2). In 6, 34 and 35 the praise is for creation; in Al-Kahf it is for sending down the Book.</li>
+      <li>Al-Isra (17) ends with praise (17:111) and Al-Kahf opens with it. Both reject the claim that God “took a son” (17:111, 18:4; also 19:92), and 17 and 18 share the near-perfect “-ā” rhyme. My reading: they work as a pair.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Does it match exoplanet numbers?</h3>
+    <p>No. Using the NASA Exoplanet Archive (6,445 planets), I tested Al-Kahf's numbers against planetary orbital periods, equilibrium temperatures, masses and radii, with the design fixed beforehand and a ±0.1% tolerance.</p>
+    <ul>
+      <li>Al-Kahf's four counts (18, 110, 1,583, 6,552) gave 9 matches. The median surah gave 11, and Al-Kahf ranked 74th of 114. Random neighbouring integers did as well or better in 67% of draws.</li>
+      <li>The verse numbers of the <i>sabab</i> verses gave 34 matches against 43.5 expected by chance (p = 0.72). The verse numbers of Al-Kahf's sky and sun verses gave 28 against 35 expected (p = 0.69).</li>
+    </ul>
+    <p class="note">With about 6,000 planets and four parameters, almost any number matches something. Coincidences like “K2-18” or a planet with an 84-day period say nothing unless a design fixed in advance beats a fair control, and these did not.</p>
+  </div>
+
+  <div class="card">
+    <h3>How this was counted</h3>
+    <ul>
+      <li>Counts are of written word forms in the Tanzil text, with diacritics removed, alef/hamza variants merged, and the basmala that is prepended to verse 1 of each surah (except 1 and 9) left out. This is not a morphological analysis, so counting by root or dictionary lemma would give different totals.</li>
+      <li>Traditional counts of verses, words and letters differ slightly from these depending on the method.</li>
+      <li>This is independent work and can contain mistakes. It is not a substitute for scholarship.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p>Arabic text: <a href="https://tanzil.net" rel="noopener">Tanzil Quran Text (Simple)</a> by the Tanzil Project, used unchanged under <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>. Check for updates at <a href="https://tanzil.net/updates/" rel="noopener">tanzil.net/updates</a>. Counts, comparisons and notes on this page are independent work.</p>
+  <details><summary>Tanzil copyright notice</summary><pre id="notice">Loading…</pre></details>
+</div></footer>
+
+<script>
+(function(){
+'use strict';
+const NAMES=['Al-Fatihah','Al-Baqarah','Ali ‘Imran','An-Nisa','Al-Ma’idah','Al-An‘am','Al-A‘raf','Al-Anfal','At-Tawbah','Yunus','Hud','Yusuf','Ar-Ra‘d','Ibrahim','Al-Hijr','An-Nahl','Al-Isra','Al-Kahf','Maryam','Ta-Ha','Al-Anbiya','Al-Hajj','Al-Mu’minun','An-Nur','Al-Furqan','Ash-Shu‘ara','An-Naml','Al-Qasas','Al-‘Ankabut','Ar-Rum','Luqman','As-Sajdah','Al-Ahzab','Saba','Fatir','Ya-Sin','As-Saffat','Sad','Az-Zumar','Ghafir','Fussilat','Ash-Shura','Az-Zukhruf','Ad-Dukhan','Al-Jathiyah','Al-Ahqaf','Muhammad','Al-Fath','Al-Hujurat','Qaf','Adh-Dhariyat','At-Tur','An-Najm','Al-Qamar','Ar-Rahman','Al-Waqi‘ah','Al-Hadid','Al-Mujadilah','Al-Hashr','Al-Mumtahanah','As-Saff','Al-Jumu‘ah','Al-Munafiqun','At-Taghabun','At-Talaq','At-Tahrim','Al-Mulk','Al-Qalam','Al-Haqqah','Al-Ma‘arij','Nuh','Al-Jinn','Al-Muzzammil','Al-Muddaththir','Al-Qiyamah','Al-Insan','Al-Mursalat','An-Naba','An-Nazi‘at','‘Abasa','At-Takwir','Al-Infitar','Al-Mutaffifin','Al-Inshiqaq','Al-Buruj','At-Tariq','Al-A‘la','Al-Ghashiyah','Al-Fajr','Al-Balad','Ash-Shams','Al-Layl','Ad-Duha','Ash-Sharh','At-Tin','Al-‘Alaq','Al-Qadr','Al-Bayyinah','Az-Zalzalah','Al-‘Adiyat','Al-Qari‘ah','At-Takathur','Al-‘Asr','Al-Humazah','Al-Fil','Quraysh','Al-Ma‘un','Al-Kawthar','Al-Kafirun','An-Nasr','Al-Masad','Al-Ikhlas','Al-Falaq','An-Nas'];
+const DIAC=/[ؐ-ًؚ-ٰٟۖ-ۭ࣓-ࣿـ]/g;
+const norm=s=>s.replace(DIAC,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^ء-ي\s]/g,'').replace(/\s+/g,' ').trim();
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>n.toLocaleString('en-US');
+const $=id=>document.getElementById(id);
+const BN=['بسم','الله','الرحمن','الرحيم'];
+const PAGE=40;
+const DB={verses:[],bySurah:Array.from({length:115},()=>[]),words:new Array(115).fill(0),letters:new Array(115).fill(0),notice:''};
+const state={tab:'search',q:'',m:'prefix',s:0,sort:'count',shown:PAGE,rs:18,rv:0,ss:{k:'n',d:1},sf:''};
+let cur=null; // current search result
+
+/* ---------- data ---------- */
+function parse(text){
+  const notice=[];
+  for(const line of text.split(/\r?\n/)){
+    if(!line) continue;
+    if(line[0]==='#'){notice.push(line.replace(/^#\s?/,''));continue;}
+    const i=line.indexOf('|'),j=line.indexOf('|',i+1);
+    if(i<0||j<0) continue;
+    const s=+line.slice(0,i),a=+line.slice(i+1,j),t=line.slice(j+1);
+    const toks=t.split(' ').filter(x=>x.length).map(o=>({o,n:norm(o),skip:false}));
+    if(a===1&&s!==1&&s!==9){let k=0;for(const tk of toks){if(!tk.n)continue;if(k<4&&tk.n===BN[k]){tk.skip=true;k++;}else break;}}
+    const v={s,a,t,toks};
+    DB.verses.push(v);DB.bySurah[s].push(v);
+    for(const tk of toks){if(tk.n&&!tk.skip){DB.words[s]++;DB.letters[s]+=tk.n.replace(/ /g,'').length;}}
+  }
+  DB.notice=notice.join('\n').trim();
+}
+const sname=s=>s+' · '+NAMES[s-1];
+
+/* ---------- search ---------- */
+function variants(q){
+  const set=new Set([q]);
+  const conj=['','و','ف'],prep=['','ب','ك','ل'];
+  for(const c of conj)for(const p of prep)set.add(c+p+q);
+  /* li- + al- contracts to لل, and a triple lam collapses to two (لِلَّه, لِلَّيل) */
+  if(q.startsWith('ال')){
+    const rest=q.slice(2),lam=rest.startsWith('ل')?'لل'+rest.slice(1):'لل'+rest;
+    for(const c of conj){set.add(c+lam);set.add(c+'ت'+q);}
+  }else{
+    const lam=q.startsWith('ل')?'لل'+q.slice(1):'لل'+q;
+    for(const c of conj){for(const p of ['','ب','ك'])set.add(c+p+'ال'+q);set.add(c+lam);}
+  }
+  return set;
+}
+function search(q,mode){
+  const words=q.split(' ');
+  let test;
+  if(mode==='exact')test=n=>n===words[0];
+  else if(mode==='contains')test=n=>n.includes(words[0]);
+  else{const set=variants(words[0]);test=n=>set.has(n);}
+  const res={total:0,verses:[],per:new Array(115).fill(0),forms:new Map(),q,mode};
+  for(const v of DB.verses){
+    const idx=[];
+    for(let i=0;i<v.toks.length;i++){const t=v.toks[i];if(t.n&&!t.skip)idx.push(i);}
+    let hits=null,c=0;
+    for(let p=0;p+words.length<=idx.length;p++){
+      const first=v.toks[idx[p]].n;
+      if(!test(first))continue;
+      let ok=true;
+      for(let j=1;j<words.length;j++){if(v.toks[idx[p+j]].n!==words[j]){ok=false;break;}}
+      if(!ok)continue;
+      c++;hits=hits||new Set();
+      const parts=[];
+      for(let j=0;j<words.length;j++){hits.add(idx[p+j]);parts.push(v.toks[idx[p+j]].n);}
+      const f=parts.join(' ');
+      res.forms.set(f,(res.forms.get(f)||0)+1);
+    }
+    if(c){res.total+=c;res.per[v.s]+=c;res.verses.push({v,hits});}
+  }
+  return res;
+}
+function renderSearch(){
+  const q=norm(state.q);
+  const box=$('results');
+  if(!q){box.hidden=true;cur=null;return;}
+  cur=search(q,state.m);
+  box.hidden=false;
+  const nS=cur.per.reduce((a,c)=>a+(c>0?1:0),0);
+  $('sumBig').textContent=fmt(cur.total)+(cur.total===1?' occurrence':' occurrences');
+  $('sumSub').textContent=cur.total?('in '+fmt(cur.verses.length)+' verse'+(cur.verses.length===1?'':'s')+' across '+nS+' surah'+(nS===1?'':'s')):'No match. Try “Contains these letters”, or type the word with or without ال.';
+  const forms=[...cur.forms.entries()].sort((a,b)=>b[1]-a[1]).slice(0,14);
+  $('forms').innerHTML=forms.map(([f,c])=>'<span><bdi class="ar" lang="ar" dir="rtl">'+esc(f)+'</bdi><b class="cnt">'+fmt(c)+'</b></span>').join('');
+  renderSurahRows();
+  renderVerses();
+}
+function renderSurahRows(){
+  const rows=[];
+  for(let s=1;s<=114;s++)if(cur.per[s])rows.push(s);
+  if(state.sort==='count')rows.sort((a,b)=>cur.per[b]-cur.per[a]||a-b);
+  const max=Math.max(1,...rows.map(s=>cur.per[s]));
+  $('surahRows').innerHTML=rows.map(s=>'<tr class="'+(s===18?'kahf':'')+'"><td><button class="rowbtn" data-s="'+s+'" type="button">'+esc(sname(s))+'</button></td><td class="num">'+fmt(cur.per[s])+'</td><td class="num">'+(1000*cur.per[s]/DB.words[s]).toFixed(1)+'</td><td><div class="bar" style="width:'+Math.max(2,100*cur.per[s]/max)+'%"></div></td></tr>').join('');
+  $('sortCount').setAttribute('aria-pressed',state.sort==='count');
+  $('sortOrder').setAttribute('aria-pressed',state.sort==='order');
+}
+function verseHTML(v,hits){
+  const body=v.toks.map((t,i)=>hits&&hits.has(i)?'<mark>'+esc(t.o)+'</mark>':esc(t.o)).join(' ');
+  return '<article class="verse" id="v'+v.s+'-'+v.a+'"><a class="ref" href="#tab=read&s='+v.s+'&v='+v.a+'">'+v.s+':'+v.a+'</a><p class="ar" lang="ar" dir="rtl">'+body+'</p></article>';
+}
+function renderVerses(){
+  const list=cur.verses.filter(x=>!state.s||x.v.s===state.s);
+  $('vHead').textContent=state.s?('Verses in '+NAMES[state.s-1]+' ('+fmt(list.length)+')'):('Verses ('+fmt(list.length)+')');
+  $('clearS').hidden=!state.s;
+  const part=list.slice(0,state.shown);
+  $('verseList').innerHTML=part.length?part.map(x=>verseHTML(x.v,x.hits)).join(''):'<p class="small">No verses.</p>';
+  $('more').hidden=list.length<=state.shown;
+  if(!$('more').hidden)$('more').textContent='Show more ('+fmt(list.length-state.shown)+' left)';
+}
+
+/* ---------- read ---------- */
+function renderRead(){
+  const s=state.rs,vs=DB.bySurah[s];
+  $('surahSel').value=String(s);
+  $('readInfo').textContent=sname(s)+' · '+vs.length+' verses · '+fmt(DB.words[s])+' words';
+  $('readText').innerHTML=vs.map(v=>verseHTML(v,null)).join('');
+  $('prevS').disabled=s<=1;$('nextS').disabled=s>=114;
+  if(state.rv){
+    const el=$('v'+s+'-'+state.rv);
+    if(el){el.classList.add('flash');setTimeout(()=>el.scrollIntoView({block:'center'}),30);}
+  }
+}
+
+/* ---------- surah table ---------- */
+const COLS=[['n','#',0],['name','Surah',0],['v','Verses',1],['w','Words',1],['l','Letters',1],['avg','Words/verse',1]];
+function renderSurahs(){
+  const rows=[];
+  for(let s=1;s<=114;s++){const v=DB.bySurah[s].length;rows.push({n:s,name:NAMES[s-1],v,w:DB.words[s],l:DB.letters[s],avg:DB.words[s]/v});}
+  const f=state.sf.trim().toLowerCase();
+  let list=rows.filter(r=>!f||r.name.toLowerCase().includes(f)||String(r.n)===f);
+  const k=state.ss.k,d=state.ss.d;
+  list.sort((a,b)=>(typeof a[k]==='string'?a[k].localeCompare(b[k]):a[k]-b[k])*d||a.n-b.n);
+  $('shead').innerHTML=COLS.map(([key,label,num])=>'<th class="'+(num?'num':'')+'" aria-sort="'+(state.ss.k===key?(state.ss.d>0?'ascending':'descending'):'none')+'"><button data-k="'+key+'" type="button">'+label+(state.ss.k===key?(state.ss.d>0?' ▲':' ▼'):'')+'</button></th>').join('');
+  $('srows').innerHTML=list.map(r=>'<tr class="'+(r.n===18?'kahf':'')+'"><td>'+r.n+'</td><td><a href="#tab=read&s='+r.n+'">'+esc(r.name)+'</a></td><td class="num">'+fmt(r.v)+'</td><td class="num">'+fmt(r.w)+'</td><td class="num">'+fmt(r.l)+'</td><td class="num">'+r.avg.toFixed(1)+'</td></tr>').join('');
+  const tv=DB.verses.length,tw=DB.words.reduce((a,c)=>a+c,0),tl=DB.letters.reduce((a,c)=>a+c,0);
+  $('totals').innerHTML='<div class="stat"><b>114</b><span>surahs</span></div><div class="stat"><b>'+fmt(tv)+'</b><span>verses</span></div><div class="stat"><b>'+fmt(tw)+'</b><span>words</span></div><div class="stat"><b>'+fmt(tl)+'</b><span>letters</span></div>';
+}
+
+/* ---------- tabs & hash ---------- */
+function showTab(t){
+  state.tab=t;
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='view-'+t);
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  if(t==='read')renderRead();
+  if(t==='surahs')renderSurahs();
+  window.scrollTo(0,0);
+}
+function writeHash(){
+  const p=new URLSearchParams();
+  p.set('tab',state.tab);
+  if(state.tab==='search'){if(state.q)p.set('q',state.q);p.set('m',state.m);if(state.s)p.set('s',state.s);}
+  if(state.tab==='read'){p.set('s',state.rs);if(state.rv)p.set('v',state.rv);}
+  history.replaceState(null,'','#'+p.toString());
+}
+function applyHash(){
+  const p=new URLSearchParams(location.hash.slice(1));
+  const tab=p.get('tab')||'search';
+  if(tab==='search'){
+    state.q=p.get('q')||'';
+    state.m=['prefix','exact','contains'].includes(p.get('m'))?p.get('m'):'prefix';
+    state.s=+p.get('s')||0;state.shown=PAGE;
+    $('q').value=state.q;
+    document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===state.m);
+    renderSearch();
+  }
+  if(tab==='read'){
+    const s=+p.get('s');state.rs=(s>=1&&s<=114)?s:18;state.rv=+p.get('v')||0;
+  }
+  showTab(['search','read','surahs','kahf'].includes(tab)?tab:'search');
+}
+
+/* ---------- wiring ---------- */
+const CHIPS=[['الله','Allah','prefix'],['الدنيا','Dunya','prefix'],['الآخرة','Akhira','prefix'],['إنسان','Insan','prefix'],['الجن','Jinn','prefix'],['عيسى','Isa','prefix'],['آدم','Adam','prefix'],['أحدا','Aḥadan','exact'],['سببا','Sabab','exact'],['صبرا','Ṣabran','exact'],['حتى إذا','Ḥattā idhā','prefix']];
+function init(){
+  $('chips').innerHTML=CHIPS.map((c,i)=>'<button class="chip" type="button" data-i="'+i+'"><span class="ar" lang="ar">'+esc(c[0])+'</span><small>'+esc(c[1])+'</small></button>').join('');
+  $('surahSel').innerHTML=NAMES.map((n,i)=>'<option value="'+(i+1)+'">'+(i+1)+' · '+esc(n)+'</option>').join('');
+  $('notice').textContent=DB.notice||'(notice not found in the text file)';
+  let t=null;
+  $('q').addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{state.q=e.target.value;state.s=0;state.shown=PAGE;renderSearch();writeHash();},160);});
+  document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{state.m=r.value;state.s=0;state.shown=PAGE;renderSearch();writeHash();}));
+  $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const c=CHIPS[+b.dataset.i];state.q=c[0];state.m=c[2];state.s=0;state.shown=PAGE;$('q').value=c[0];document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===state.m);renderSearch();writeHash();});
+  $('sortCount').addEventListener('click',()=>{state.sort='count';if(cur)renderSurahRows();});
+  $('sortOrder').addEventListener('click',()=>{state.sort='order';if(cur)renderSurahRows();});
+  $('surahRows').addEventListener('click',e=>{const b=e.target.closest('.rowbtn');if(!b)return;state.s=+b.dataset.s;state.shown=PAGE;renderVerses();writeHash();$('vHead').scrollIntoView({behavior:'smooth',block:'start'});});
+  $('clearS').addEventListener('click',()=>{state.s=0;state.shown=PAGE;renderVerses();writeHash();});
+  $('more').addEventListener('click',()=>{state.shown+=PAGE;renderVerses();});
+  $('copyLink').addEventListener('click',async()=>{writeHash();try{await navigator.clipboard.writeText(location.href);$('copyMsg').textContent='Link copied.';}catch(_){$('copyMsg').textContent='Copy the address from your browser bar.';}setTimeout(()=>$('copyMsg').textContent='',2500);});
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{showTab(b.dataset.tab);writeHash();}));
+  $('surahSel').addEventListener('change',e=>{state.rs=+e.target.value;state.rv=0;renderRead();writeHash();window.scrollTo(0,0);});
+  $('prevS').addEventListener('click',()=>{if(state.rs>1){state.rs--;state.rv=0;renderRead();writeHash();window.scrollTo(0,0);}});
+  $('nextS').addEventListener('click',()=>{if(state.rs<114){state.rs++;state.rv=0;renderRead();writeHash();window.scrollTo(0,0);}});
+  $('sfilter').addEventListener('input',e=>{state.sf=e.target.value;renderSurahs();});
+  $('shead').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;state.ss=state.ss.k===k?{k,d:-state.ss.d}:{k,d:(k==='name'||k==='n')?1:-1};renderSurahs();});
+  window.addEventListener('hashchange',applyHash);
+  $('loading').hidden=true;
+  applyHash();
+}
+fetch('quran-simple.txt').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(txt=>{parse(txt);init();window.__QE={DB,norm,search,state};}).catch(err=>{
+  $('loading').innerHTML='<span class="err">Could not load quran-simple.txt ('+esc(String(err.message||err))+'). Open this page from a web server such as GitHub Pages; browsers block loading local files directly.</span>';
+});
+})();
+</script>
+</body>
+</html>
