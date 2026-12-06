@@ -135,13 +135,16 @@ footer pre{white-space:pre-wrap;font:.8rem/1.4 ui-monospace,Menlo,Consolas,monos
       <label><input type="radio" name="mode" value="prefix" checked> Word family (with or without ال, attached و ف ب ك ل, and endings like ـه ـهم ـكم)</label>
       <label><input type="radio" name="mode" value="exact"> Exact written form</label>
       <label><input type="radio" name="mode" value="contains"> Contains these letters</label>
+      <label><input type="radio" name="mode" value="lemma"> Dictionary word (lemma): every form of the same word, plurals and verb forms included, e.g. <span class="ar" lang="ar">قلب</span> also finds <span class="ar" lang="ar">قلوبهم</span></label>
+      <label><input type="radio" name="mode" value="root"> Root: every word built on the same root letters, e.g. <span class="ar" lang="ar">قلب</span> also finds <span class="ar" lang="ar">تقلب، منقلبون</span>. A root can be typed as letters: <span class="ar" lang="ar">ق ل ب</span></label>
     </fieldset>
-    <p class="hint">You can type English: a meaning (<i>heart, hereafter, mercy</i>) or the Arabic word in Latin letters (<i>qalb, sabr, al-kahf</i>). Diacritics and hamza/alif variants are ignored. Two or more words search for a phrase. Separate different words with a comma to add them together, e.g. <span class="ar" lang="ar">قلب، قلوب</span> for heart and hearts (plurals like قلوب are different words, so they are not found automatically).</p>
+    <p class="hint">You can type English: a meaning (<i>heart, hereafter, mercy</i>) or the Arabic word in Latin letters (<i>qalb, sabr, al-kahf</i>). Diacritics and hamza/alif variants are ignored. Two or more words search for a phrase. Separate different words with a comma to add them together, e.g. <span class="ar" lang="ar">قلب، قلوب</span> for heart and hearts (plurals like قلوب are different words, so they are not found automatically; choose <i>Dictionary word</i> or <i>Root</i> to include them). In those two modes every word of a phrase is compared by its lemma or root.</p>
     <div class="chips" id="chips" aria-label="Quick examples"></div>
   </div>
   <div id="results" hidden>
     <div class="card">
       <div id="latinInfo" hidden></div>
+      <div id="morphInfo" hidden></div>
       <p class="big" id="sumBig"></p>
       <p class="sub" id="sumSub"></p>
       <p class="small" id="formsHead" style="margin:12px 0 0">Written forms found. Click one to leave it out of the count (for words with more than one meaning).</p>
@@ -284,7 +287,7 @@ footer pre{white-space:pre-wrap;font:.8rem/1.4 ui-monospace,Menlo,Consolas,monos
   <div class="card">
     <h3>How this was counted</h3>
     <ul>
-      <li>Counts are of written word forms in the Tanzil text, with diacritics removed, alef/hamza variants merged, and the basmala that is prepended to verse 1 of each surah (except 1 and 9) left out. This is not a morphological analysis, so counting by root or dictionary lemma would give different totals.</li>
+      <li>Counts are of written word forms in the Tanzil text, with diacritics removed, alef/hamza variants merged, and the basmala that is prepended to verse 1 of each surah (except 1 and 9) left out. The Root and Dictionary word search modes use the Quranic Arabic Corpus annotation instead, so they give different totals.</li>
       <li>Traditional counts of verses, words and letters differ slightly from these depending on the method.</li>
       <li>This is independent work and can contain mistakes. It is not a substitute for scholarship.</li>
     </ul>
@@ -295,6 +298,30 @@ footer pre{white-space:pre-wrap;font:.8rem/1.4 ui-monospace,Menlo,Consolas,monos
 <footer><div class="wrap">
   <p>Arabic text: <a href="https://tanzil.net" rel="noopener">Tanzil Quran Text (Simple)</a> by the Tanzil Project, used unchanged under <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC BY 3.0</a>. Check for updates at <a href="https://tanzil.net/updates/" rel="noopener">tanzil.net/updates</a>. Counts, comparisons and notes on this page are independent work.</p>
   <details><summary>Tanzil copyright notice</summary><pre id="notice">Loading…</pre></details>
+  <p>Roots and lemmas (Root and Dictionary word search): <a href="https://corpus.quran.com" rel="noopener">Quranic Arabic Corpus</a> morphology v0.4 by Kais Dukes, GNU GPL, in the corrected Arabic-script edition at <a href="https://github.com/mustafa0x/quran-morphology" rel="noopener">github.com/mustafa0x/quran-morphology</a>, aligned to the Tanzil text. Check for updates at <a href="https://corpus.quran.com/download/" rel="noopener">corpus.quran.com/download</a>.</p>
+  <details><summary>Quranic Arabic Corpus copyright notice</summary><pre>Quranic Arabic Corpus (Version 0.4)
+Copyright (C) 2011 Kais Dukes
+License: GNU General Public License
+
+The Quranic Arabic Corpus includes syntactic and morphological
+annotation of the Quran, and builds on the verified Arabic text
+distributed by the Tanzil project.
+
+TERMS OF USE:
+
+- Permission is granted to copy and distribute verbatim copies
+  of this file, but CHANGING IT IS NOT ALLOWED.
+
+- This annotation can be used in any website or application,
+  provided its source (the Quranic Arabic Corpus) is clearly
+  indicated, and a link is made to http://corpus.quran.com to enable
+  users to keep track of changes.
+
+- This copyright notice shall be included in all verbatim copies
+  of the text, and shall be reproduced appropriately in all works
+  derived from or containing substantial portion of this file.
+
+Please check updates at: http://corpus.quran.com/download</pre></details>
 </div></footer>
 
 <script>
@@ -357,34 +384,154 @@ function family(term){
 }
 function splitTerms(q){return q.split(/[،,؛;+]/).map(t=>norm(t)).filter(Boolean);}
 function search(q,mode){
+  /* the first word uses the chosen mode, the following words of a phrase must match exactly */
   const terms=splitTerms(q).map(t=>{
     const words=t.split(' ');let test;
     if(mode==='exact')test=n=>n===words[0];
     else if(mode==='contains')test=n=>n.includes(words[0]);
     else{const set=family(words[0]);test=n=>set.has(n);}
-    return {words,test};
+    return {match:words.map((w,j)=>j?(tk=>tk.n===w):(tk=>test(tk.n))),key:tk=>tk.n};
   });
+  return Object.assign(runTerms(terms),{q,mode});
+}
+/* Phrase matching over the counted words of each verse. A term is a list of word tests;
+   key(token) names what a hit is counted as (its written form, or its lemma). */
+function runTerms(terms){
   const raw=[];const forms=new Map();
   for(const v of DB.verses){
     const idx=[];
     for(let i=0;i<v.toks.length;i++){const t=v.toks[i];if(t.n&&!t.skip)idx.push(i);}
     const seen=new Set();
-    for(const {words,test} of terms){
-      for(let p=0;p+words.length<=idx.length;p++){
-        if(seen.has(p)||!test(v.toks[idx[p]].n))continue;
+    for(const {match,key} of terms){
+      for(let p=0;p+match.length<=idx.length;p++){
+        if(seen.has(p))continue;
         let ok=true;
-        for(let j=1;j<words.length;j++){if(v.toks[idx[p+j]].n!==words[j]){ok=false;break;}}
+        for(let j=0;j<match.length;j++){if(!match[j](v.toks[idx[p+j]])){ok=false;break;}}
         if(!ok)continue;
         seen.add(p);
         const ids=[],parts=[];
-        for(let j=0;j<words.length;j++){ids.push(idx[p+j]);parts.push(v.toks[idx[p+j]].n);}
+        for(let j=0;j<match.length;j++){const tk=v.toks[idx[p+j]];ids.push(idx[p+j]);parts.push(key(tk));}
         const f=parts.join(' ');
         forms.set(f,(forms.get(f)||0)+1);
         raw.push({v,ids,f});
       }
     }
   }
-  return {raw,forms,q,mode,terms:terms.length};
+  return {raw,forms,terms:terms.length};
+}
+
+/* ---------- roots and lemmas ----------
+   quran-roots.txt gives the root and lemma (dictionary word) of every word, from the
+   Quranic Arabic Corpus, aligned to this text by tools/build_roots.py. It is loaded the
+   first time Root or Dictionary word is chosen. Every word of a phrase is then compared by
+   root or lemma, so the analysis happens before the phrase matching. */
+const isMorph=m=>m==='root'||m==='lemma';
+const MORPH={state:'none',err:'',R:[''],L:[''],rootKey:new Map(),lemKey:new Map(),formRoots:new Map(),formLems:new Map(),rootCount:[],lemCount:[]};
+function loadMorph(){
+  if(MORPH.state!=='none')return;
+  MORPH.state='loading';
+  fetch('quran-roots.txt')
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .then(txt=>{parseMorph(txt);MORPH.state='ready';})
+    .catch(e=>{MORPH.state='error';MORPH.err=String(e&&e.message||e);})
+    .then(()=>{if(state.tab==='search'&&isMorph(state.m))renderSearch();});
+}
+function parseMorph(text){
+  const byRef=new Map(DB.verses.map(v=>[v.s+'|'+v.a,v]));
+  let bad=0,done=0;
+  for(const line of text.split(/\r?\n/)){
+    if(!line||line[0]==='#')continue;
+    if(line.startsWith('R\t')){MORPH.R=[''].concat(line.slice(2).split('\t'));continue;}
+    if(line.startsWith('L\t')){MORPH.L=[''].concat(line.slice(2).split('\t'));continue;}
+    const j=line.indexOf('|',line.indexOf('|')+1);
+    const v=byRef.get(line.slice(0,j));
+    const toks=v?v.toks.filter(t=>t.n):[];
+    const pairs=line.slice(j+1).split(' ');
+    if(!v||pairs.length!==toks.length){bad++;continue;}
+    toks.forEach((t,i)=>{const k=pairs[i].indexOf('.');t.r=parseInt(pairs[i].slice(0,k),36)||0;t.l=parseInt(pairs[i].slice(k+1),36)||0;});
+    done++;
+  }
+  if(bad||done!==DB.verses.length)throw new Error((bad||DB.verses.length-done)+' verses do not line up with the Quran text');
+  const add=(map,k,v)=>{let m=map.get(k);if(!m){m=new Map();map.set(k,m);}m.set(v,(m.get(v)||0)+1);};
+  const push=(map,k,v)=>{if(!map.has(k))map.set(k,[]);map.get(k).push(v);};
+  MORPH.R.forEach((r,i)=>{if(i)push(MORPH.rootKey,norm(r),i);});
+  MORPH.L.forEach((l,i)=>{if(i)push(MORPH.lemKey,norm(l),i);});
+  MORPH.rootCount=new Array(MORPH.R.length).fill(0);MORPH.lemCount=new Array(MORPH.L.length).fill(0);
+  for(const v of DB.verses)for(const t of v.toks){
+    if(!t.n||t.skip)continue;
+    if(t.r){MORPH.rootCount[t.r]++;add(MORPH.formRoots,t.n,t.r);}
+    if(t.l){MORPH.lemCount[t.l]++;add(MORPH.formLems,t.n,t.l);}
+  }
+}
+const spaced=r=>[...r].join(' ');
+const ranked=m=>[...m.entries()].sort((a,b)=>b[1]-a[1]);
+/* bases a written form could come from, for a typed form that is not itself in the Quran */
+function baseForms(w){
+  const out=[];
+  for(const c of ['','و','ف'])for(const p of ['','ب','ك','ل','ال','بال','كال','لل']){
+    const pre=c+p;if(!w.startsWith(pre))continue;
+    const r=w.slice(pre.length);if(r.length<2)continue;
+    out.push(r);
+    if(!p.includes('ال')&&p!=='لل')for(const x of SUF)if(r.endsWith(x)&&r.length-x.length>=2)out.push(r.slice(0,-x.length));
+  }
+  return out.filter(x=>x!==w);
+}
+function lookForm(map,w){
+  if(map.has(w))return {from:w,list:ranked(map.get(w))};
+  for(const b of baseForms(w))if(map.has(b))return {from:b,list:ranked(map.get(b))};
+  return null;
+}
+/* One typed word → how to test a word of the text. */
+function resolveWord(w,mode,rootTyped){
+  if(rootTyped){const ids=MORPH.rootKey.get(w);return ids?{type:'root',ids:new Set(ids),w,from:'',alts:[]}:{type:'none',w};}
+  if(mode==='root'){
+    const f=MORPH.formRoots.has(w)?lookForm(MORPH.formRoots,w):null;
+    if(f)return {type:'root',ids:new Set([f.list[0][0]]),w,from:f.from,alts:f.list.slice(1).map(([id,n])=>({id,n}))};
+    if(MORPH.rootKey.has(w))return {type:'root',ids:new Set(MORPH.rootKey.get(w)),w,from:'',alts:[]};
+    if(!MORPH.formLems.has(w)){const g=lookForm(MORPH.formRoots,w);if(g)return {type:'root',ids:new Set([g.list[0][0]]),w,from:g.from,alts:g.list.slice(1).map(([id,n])=>({id,n}))};}
+  }
+  /* lemma mode, and words without a root (particles, pronouns, some names) in root mode */
+  /* the lemmas this spelling has in the text, plus lemmas spelled like it (صبر: the verb صَبَرَ and the noun صَبْر) */
+  const f=lookForm(MORPH.formLems,w);
+  const ids=new Set(f?f.list.map(x=>x[0]):[]);
+  if(mode==='lemma'||!f)for(const i of MORPH.lemKey.get(w)||[])ids.add(i);
+  return ids.size?{type:'lemma',ids,w,from:f?f.from:''}:{type:'none',w};
+}
+function morphSearch(q,mode){
+  const info=[];
+  const terms=q.split(/[،,؛;+]/).map(raw=>{
+    /* letters typed one by one (ق ل ب, ق-ل-ب) are a root */
+    const letters=raw.trim().split(/[\s\-ـ]+/).filter(Boolean).map(norm);
+    const rootTyped=letters.length>=2&&letters.length<=5&&letters.every(x=>x.length===1);
+    const words=rootTyped?[letters.join('')]:norm(raw).split(' ').filter(Boolean);
+    if(!words.length)return null;
+    const res=words.map(w=>resolveWord(w,mode,rootTyped));
+    info.push(res);
+    return {
+      match:res.map(x=>x.type==='root'?(tk=>x.ids.has(tk.r)):x.type==='lemma'?(tk=>x.ids.has(tk.l)):(tk=>tk.n===x.w)),
+      key:tk=>tk.l?MORPH.L[tk.l]:tk.n
+    };
+  }).filter(Boolean);
+  return Object.assign(runTerms(terms),{q,mode,info});
+}
+function morphInfoHTML(r){
+  const ar=s=>'<bdi class="ar" lang="ar" dir="rtl">'+esc(s)+'</bdi>';
+  const rows=[],shown=new Set();
+  const one=r.info.length===1&&r.info[0].length===1;
+  for(const term of r.info)for(const x of term){
+    const k=x.type+':'+(x.ids?[...x.ids].sort().join(','):x.w);if(shown.has(k))continue;shown.add(k);
+    if(x.type==='root'){
+      const ids=[...x.ids];
+      let s='Root '+ids.map(i=>ar(spaced(MORPH.R[i]))).join(' / ')+(x.from?' (root of '+ar(x.from)+')':'')
+        +' · '+fmt(ids.reduce((a,i)=>a+MORPH.rootCount[i],0))+' words in the Quran come from it.';
+      if(one&&x.alts&&x.alts.length)s+='<div class="alts"><span class="small">This spelling also comes from:</span>'+x.alts.map(a=>'<button class="alt" type="button" data-ar="'+esc(spaced(MORPH.R[a.id]))+'">'+ar(spaced(MORPH.R[a.id]))+'<b class="cnt">'+fmt(a.n)+'</b></button>').join('')+'</div>';
+      rows.push(s);
+    }else if(x.type==='lemma'){
+      rows.push((r.mode==='root'?ar(x.w)+' has no root in the corpus, so it is matched by dictionary word: ':'Dictionary word'+(x.ids.size>1?'s':'')+' for '+ar(x.from||x.w)+': ')
+        +[...x.ids].map(i=>ar(MORPH.L[i])).join(' · '));
+    }else rows.push(ar(x.w)+' was not found as a word or root of the Quran, so it is matched only as written.');
+  }
+  return '<div class="latin">'+rows.map(s=>'<div>'+s+'</div>').join('')+'<div class="small" style="margin-top:4px">Roots and lemmas: <a href="https://corpus.quran.com" rel="noopener">Quranic Arabic Corpus</a>.</div></div>';
 }
 function tally(r,excl){
   const res={total:0,verses:[],per:new Array(115).fill(0)};
@@ -654,7 +801,7 @@ function renderSearch(){
       cur={total:0,verses:[],per:new Array(115).fill(0),forms:new Map(),excl:new Set()};
       $('sumBig').textContent='';$('sumSub').textContent='';$('formsHead').hidden=true;$('forms').innerHTML='';renderSurahRows();renderVerses();return;
     }
-    query=info.ar;if(info.kind==='gloss')mode=info.mode;
+    query=info.ar;if(info.kind==='gloss'&&!isMorph(mode))mode=info.mode;
     li.hidden=false;
     li.innerHTML='<div class="latin">'+(info.kind==='gloss'?'“'+esc(state.q.trim())+'” → <bdi class="ar" lang="ar" dir="rtl">'+esc(info.ar)+'</bdi> · '+esc(info.label):'Spelled in Arabic as <bdi class="ar" lang="ar" dir="rtl">'+esc(info.ar)+'</bdi> (best match in the Quran for “'+esc(state.q.trim())+'”).')
       +((info.alts&&info.alts.length>1)?'<div class="alts"><span class="small">Not it? Try:</span>'+info.alts.slice(1).map(a=>'<button class="alt" type="button" data-ar="'+esc(a.ar)+'"><bdi class="ar" lang="ar" dir="rtl">'+esc(a.ar)+'</bdi><b class="cnt">'+fmt(a.n)+'</b></button>').join('')+'</div>':'')
@@ -662,13 +809,23 @@ function renderSearch(){
   }
   const q=norm(query.replace(/[،,؛;+]/g,' '));
   if(!q){box.hidden=true;cur=null;return;}
-  const r=search(query,mode);
+  const mi=$('morphInfo');mi.hidden=true;
+  $('formsHead').textContent=isMorph(mode)?'Dictionary words (lemmas) found. Click one to leave it out of the count.':'Written forms found. Click one to leave it out of the count (for words with more than one meaning).';
+  if(isMorph(mode)&&MORPH.state!=='ready'){
+    loadMorph();
+    box.hidden=false;cur={total:0,verses:[],per:new Array(115).fill(0),forms:new Map(),excl:new Set()};
+    $('sumBig').textContent='';$('formsHead').hidden=true;$('forms').innerHTML='';
+    $('sumSub').textContent=MORPH.state==='error'?'Could not load the root and lemma data ('+MORPH.err+'). Reload the page to try again.':'Loading the root and lemma data…';
+    renderSurahRows();renderVerses();return;
+  }
+  const r=isMorph(mode)?morphSearch(query,mode):search(query,mode);
+  if(r.info){mi.hidden=false;mi.innerHTML=morphInfoHTML(r);}
   const excl=new Set(state.x.filter(f=>r.forms.has(f)));
   cur=Object.assign(tally(r,excl),{forms:r.forms,excl});
   box.hidden=false;
   const nS=cur.per.reduce((a,c)=>a+(c>0?1:0),0);
   $('sumBig').textContent=fmt(cur.total)+(cur.total===1?' occurrence':' occurrences');
-  $('sumSub').textContent=cur.total?('in '+fmt(cur.verses.length)+' verse'+(cur.verses.length===1?'':'s')+' across '+nS+' surah'+(nS===1?'':'s')+(excl.size?' · '+excl.size+' form'+(excl.size===1?'':'s')+' left out':'')):(r.forms.size?'All forms are left out. Click a form to count it again.':'No match. Try “Contains these letters”.');
+  $('sumSub').textContent=cur.total?('in '+fmt(cur.verses.length)+' verse'+(cur.verses.length===1?'':'s')+' across '+nS+' surah'+(nS===1?'':'s')+(excl.size?' · '+excl.size+' form'+(excl.size===1?'':'s')+' left out':'')):(r.forms.size?'All forms are left out. Click a form to count it again.':(isMorph(mode)?'No match.':'No match. Try “Contains these letters”.'));
   const all=[...r.forms.entries()].sort((a,b)=>b[1]-a[1]);
   const lim=state.allForms?all.length:24;
   $('formsHead').hidden=!all.length;
@@ -748,9 +905,9 @@ function applyHash(){
   const tab=p.get('tab')||'search';
   if(tab==='search'){
     state.q=p.get('q')||'';
-    state.m=['prefix','exact','contains'].includes(p.get('m'))?p.get('m'):'prefix';
+    state.m=['prefix','exact','contains','lemma','root'].includes(p.get('m'))?p.get('m'):'prefix';
     state.s=+p.get('s')||0;state.shown=PAGE;state.allForms=false;
-    state.x=(p.get('x')||'').split(',').map(norm).filter(Boolean);
+    state.x=(p.get('x')||'').split(',').map(isMorph(state.m)?(y=>y.trim()):norm).filter(Boolean); /* lemmas keep their vowels */
     $('q').value=state.q;
     document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===state.m);
     renderSearch();
@@ -772,6 +929,7 @@ function init(){
   document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{state.m=r.value;state.s=0;state.x=[];state.allForms=false;state.shown=PAGE;renderSearch();writeHash();}));
   $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const c=CHIPS[+b.dataset.i];state.q=c[0];state.m=c[2];state.x=c[3].slice();state.allForms=false;state.s=0;state.shown=PAGE;$('q').value=c[0];document.querySelectorAll('input[name=mode]').forEach(r=>r.checked=r.value===state.m);renderSearch();writeHash();});
   $('suggest').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const g=GMAP.get(b.dataset.k);state.q=b.dataset.k;$('q').value=state.q;state.x=(g&&g[4])?g[4].slice():[];state.s=0;state.allForms=false;state.shown=PAGE;renderSearch();writeHash();});
+  $('morphInfo').addEventListener('click',e=>{const b=e.target.closest('.alt');if(!b)return;state.q=b.dataset.ar;$('q').value=state.q;state.x=[];state.s=0;state.allForms=false;state.shown=PAGE;renderSearch();writeHash();});
   $('latinInfo').addEventListener('click',e=>{const b=e.target.closest('.alt');if(!b)return;state.q=b.dataset.ar;$('q').value=state.q;state.x=[];state.s=0;state.allForms=false;state.shown=PAGE;renderSearch();writeHash();});
   $('forms').addEventListener('click',e=>{
     if(e.target.closest('#allForms')){state.allForms=true;renderSearch();return;}
@@ -795,7 +953,7 @@ function init(){
   $('loading').hidden=true;
   applyHash();
 }
-fetch('quran-simple.txt').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(txt=>{parse(txt);init();window.__QE={DB,norm,search,tally,family,state,resolveLatin,translit};}).catch(err=>{
+fetch('quran-simple.txt').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(txt=>{parse(txt);init();window.__QE={DB,norm,search,tally,family,state,resolveLatin,translit,MORPH,morphSearch,loadMorph,parseMorph};}).catch(err=>{
   $('loading').innerHTML='<span class="err">Could not load quran-simple.txt ('+esc(String(err.message||err))+'). Open this page from a web server such as GitHub Pages; browsers block loading local files directly.</span>';
 });
 })();
