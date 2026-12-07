@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quran Explorer</title>
-<meta name="description" content="Search and count words across the whole Quran, read any surah, and see what stands out in Surah Al-Kahf. Arabic text from the Tanzil Project.">
+<meta name="description" content="Search and count words across the whole Quran, read any surah, and compare all 114 surahs. Arabic text from the Tanzil Project.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Fraunces:opsz,wght@9..144,500;9..144,650&display=swap" rel="stylesheet">
@@ -71,7 +71,6 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertic
 th{font-weight:600;color:var(--muted);white-space:nowrap}
 th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-tr.kahf td{background:var(--kahf)}
 .rowbtn{font:inherit;background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .bar{height:8px;border-radius:4px;background:var(--accent);min-width:2px}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
@@ -112,13 +111,12 @@ footer pre{white-space:pre-wrap;font:.8rem/1.4 ui-monospace,Menlo,Consolas,monos
 <body>
 <header class="top"><div class="wrap">
   <h1>Quran Explorer</h1>
-  <p class="tag">Search and count words across the whole Quran, read any surah, and see what stands out in Surah Al-Kahf.</p>
+  <p class="tag">Search and count words across the whole Quran, read any surah, and compare all 114 surahs.</p>
 </div></header>
 <nav class="tabs" role="tablist" aria-label="Sections"><div class="wrap tabrow">
   <button role="tab" data-tab="search" aria-selected="true">Search &amp; count</button>
   <button role="tab" data-tab="read" aria-selected="false">Read</button>
   <button role="tab" data-tab="surahs" aria-selected="false">Surahs</button>
-  <button role="tab" data-tab="kahf" aria-selected="false">Al-Kahf</button>
 </div></nav>
 
 <main class="wrap">
@@ -192,107 +190,6 @@ footer pre{white-space:pre-wrap;font:.8rem/1.4 ui-monospace,Menlo,Consolas,monos
   </div>
 </section>
 
-<!-- KAHF -->
-<section id="view-kahf" class="view prose" hidden>
-  <div class="card">
-    <h2>Surah Al-Kahf (18)</h2>
-    <p>What the text itself shows when compared with the other 113 surahs. Everything here is a count or pattern in the written Arabic; the interpretive remarks are marked as such. Links open the search tab so you can check any number.</p>
-    <div class="stats">
-      <div class="stat"><b>110</b><span>verses</span></div>
-      <div class="stat"><b>1,583</b><span>words</span></div>
-      <div class="stat"><b>6,552</b><span>letters</span></div>
-      <div class="stat"><b>14.4</b><span>words per verse (median 13)</span></div>
-    </div>
-    <p>12th longest surah by words (2.03% of the Quran) and 17th by verses. Longest verse: 18:19 (38 words). Shortest: 18:85 (2 words).</p>
-  </div>
-
-  <div class="card">
-    <h3>Structure</h3>
-    <p class="small">The section boundaries are one reading, not the only one.</p>
-    <div class="scroll"><table>
-      <thead><tr><th>Section</th><th>Range</th><th class="num">Verses</th><th class="num">Words</th><th class="num">Words/verse</th></tr></thead>
-      <tbody>
-        <tr><td>Opening: the Book</td><td>1–8</td><td class="num">8</td><td class="num">79</td><td class="num">9.9</td></tr>
-        <tr><td>Companions of the Cave</td><td>9–26</td><td class="num">18</td><td class="num">336</td><td class="num">18.7</td></tr>
-        <tr><td>Patience with the believers</td><td>27–31</td><td class="num">5</td><td class="num">113</td><td class="num">22.6</td></tr>
-        <tr><td>The two gardens</td><td>32–44</td><td class="num">13</td><td class="num">168</td><td class="num">12.9</td></tr>
-        <tr><td>Worldly life and the Day</td><td>45–49</td><td class="num">5</td><td class="num">91</td><td class="num">18.2</td></tr>
-        <tr><td>Adam and Iblis</td><td>50–59</td><td class="num">10</td><td class="num">170</td><td class="num">17.0</td></tr>
-        <tr><td>Musa and al-Khidr</td><td>60–82</td><td class="num">23</td><td class="num">302</td><td class="num">13.1</td></tr>
-        <tr><td>Dhul-Qarnayn</td><td>83–98</td><td class="num">16</td><td class="num">186</td><td class="num">11.6</td></tr>
-        <tr><td>Closing</td><td>99–110</td><td class="num">12</td><td class="num">138</td><td class="num">11.5</td></tr>
-      </tbody></table></div>
-  </div>
-
-  <div class="card">
-    <h3>Rhyme</h3>
-    <p>109 of its 110 verses end in the same letter (alif), the sound “-ā”. The exception, 18:13, ends in alif maqsura (<span class="ar">هُدًى</span>), which sounds the same. Only 15% of verses in the whole Quran end this way.</p>
-    <p>Among surahs with 100 or more verses, only Al-Isra (17) is as uniform (99.1%). Among the 48 surahs with at least 50 verses, Al-Kahf ranks third for uniform endings (level with Al-Isra), behind Al-Qamar (54, all 55 verses end in “-r”).</p>
-  </div>
-
-  <div class="card">
-    <h3>Words and phrases that stand out</h3>
-    <ul>
-      <li><b>aḥadan</b> (“anyone”): 8 of its 20 uses in the whole Quran, at 18:19, 22, 26, 38, 42, 47, 49 and 110. <a class="try" href="#tab=search&amp;q=أحدا&amp;m=exact">see in text →</a></li>
-      <li><b>ṣabran</b> (“patience”): 5 of 8 uses. <a class="try" href="#tab=search&amp;q=صبرا&amp;m=exact">see in text →</a></li>
-      <li><b>rabbī</b> (“my Lord”): 13 of 101 uses, in 2% of the text. <a class="try" href="#tab=search&amp;q=ربي&amp;m=exact">see in text →</a></li>
-      <li><b>ḥattā idhā</b> (“until, when”): 8 times, double the next surah (Al-An‘am, 4). All fall in the two journey stories. <a class="try" href="#tab=search&amp;q=حتى إذا&amp;m=prefix">see in text →</a></li>
-      <li>“Indeed you will never be able to have patience with me” appears three times (18:67, 72, 75) and nowhere else.</li>
-      <li>Speech verbs (<i>qāla, qālū, qul…</i>) are about 3.1% of its words against a median of 0.8%, and 16 of them fall in 18:60–82, the Musa and al-Khidr dialogue.</li>
-      <li>276 of its 908 distinct written word forms (30%) appear nowhere else in the Quran. Among the 35 surahs of 800+ words only Yusuf (33%) is higher.</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h3>Only here</h3>
-    <ul>
-      <li>The companions of the cave, including the dog (<i>kalb</i>: 4 of the 5 uses of that word in the Quran), and <i>al-Raqīm</i> (once).</li>
-      <li>Dhul-Qarnayn (named 3 times, all in this surah). Yajuj and Majuj appear here (18:94) and in 21:96.</li>
-      <li>The journey of Musa and al-Khidr. Musa is named 136 times across 34 surahs but only twice here (18:60, 18:66); al-Khidr is not named.</li>
-      <li>Iblis is described as “of the jinn” (18:50), the one place the text says so.</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h3>Sky, sun and <i>sabab</i></h3>
-    <ul>
-      <li><b><i>sabab / asbāb</i></b> (“means, way, ties”) appears 9 times in the Quran and 4 of them are here (18:84, 85, 89, 92), the highest density of any surah of 300+ words. <a class="try" href="#tab=search&amp;q=سببا&amp;m=exact">see in text →</a></li>
-      <li>The other five: 2:166 (ties cut on the Day), 22:15, 38:10 and 40:36–37 (reaching the heavens by means). In those verses people seek <i>asbāb</i> upward to the sky; in Al-Kahf a <i>sabab</i> is given and leads along the earth to where the sun sets (18:86), where it rises (18:90) and to the two barriers. That contrast is my reading.</li>
-      <li>Sunrise and sunset words (<i>maghrib, maṭliʿ, ṭalaʿat, gharabat…</i>): 6 of the Quran's 36, third-densest of 61 surahs of 300+ words. The sun is mentioned 3 times (18:17, 86, 90). The moon and stars are not mentioned at all.</li>
-      <li>18:17: the sun “inclines away from their cave to the right when rising and passes by on the left when setting”, which fits an opening facing north for someone inside, in the northern hemisphere.</li>
-      <li>18:25, “three hundred years and they added nine”: 300 solar years equals about 309.2 lunar years (300 × 365.2422 ÷ 354.367). Commentators often read the verse this way, but it is only a suggestive fit: the match is to a whole number, which would land that close by chance about 42% of the time, and the verse does not say it is a calendar conversion.</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h3>Where it sits</h3>
-    <ul>
-      <li>Surah 18, with 18:1 the 2,141st of 6,236 verses (34.3%). About 48.5% of the Quran's words come before it and 49.5% after.</li>
-      <li>The halfway word of the whole Quran (word 38,900 of 77,800 in this count) falls inside Al-Kahf, at 18:77; by letters, at 18:73. A traditional account puts the middle word at <i>wa-l-yatalaṭṭaf</i> in 18:19; in this count that word sits at 48.9%, so the difference is a matter of how words are counted. The surah spans 48.5% to 50.5% either way. Since the mushaf is ordered roughly from longer to shorter surahs, the midpoint falling near surah 17–18 is expected and is not obviously a message.</li>
-      <li>It is one of four surahs that open with <i>al-ḥamdu lillāh</i> straight after the basmala (6, 18, 34, 35; Al-Fatiha has it in verse 2). In 6, 34 and 35 the praise is for creation; in Al-Kahf it is for sending down the Book.</li>
-      <li>Al-Isra (17) ends with praise (17:111) and Al-Kahf opens with it. Both reject the claim that God “took a son” (17:111, 18:4; also 19:92), and 17 and 18 share the near-perfect “-ā” rhyme. My reading: they work as a pair.</li>
-    </ul>
-  </div>
-
-  <div class="card">
-    <h3>Does it match exoplanet numbers?</h3>
-    <p>No. Using the NASA Exoplanet Archive (6,445 planets), I tested Al-Kahf's numbers against planetary orbital periods, equilibrium temperatures, masses and radii, with the design fixed beforehand and a ±0.1% tolerance.</p>
-    <ul>
-      <li>Al-Kahf's four counts (18, 110, 1,583, 6,552) gave 9 matches. The median surah gave 11, and Al-Kahf ranked 74th of 114. Random neighbouring integers did as well or better in 67% of draws.</li>
-      <li>The verse numbers of the <i>sabab</i> verses gave 34 matches against 43.5 expected by chance (p = 0.72). The verse numbers of Al-Kahf's sky and sun verses gave 28 against 35 expected (p = 0.69).</li>
-    </ul>
-    <p class="note">With about 6,000 planets and four parameters, almost any number matches something. Coincidences like “K2-18” or a planet with an 84-day period say nothing unless a design fixed in advance beats a fair control, and these did not.</p>
-  </div>
-
-  <div class="card">
-    <h3>How this was counted</h3>
-    <ul>
-      <li>Counts are of written word forms in the Tanzil text, with diacritics removed, alef/hamza variants merged, and the basmala that is prepended to verse 1 of each surah (except 1 and 9) left out. The Root and Dictionary word search modes use the Quranic Arabic Corpus annotation instead, so they give different totals.</li>
-      <li>Traditional counts of verses, words and letters differ slightly from these depending on the method.</li>
-      <li>This is independent work and can contain mistakes. It is not a substitute for scholarship.</li>
-    </ul>
-  </div>
-</section>
 </main>
 
 <footer><div class="wrap">
@@ -838,7 +735,7 @@ function renderSurahRows(){
   for(let s=1;s<=114;s++)if(cur.per[s])rows.push(s);
   if(state.sort==='count')rows.sort((a,b)=>cur.per[b]-cur.per[a]||a-b);
   const max=Math.max(1,...rows.map(s=>cur.per[s]));
-  $('surahRows').innerHTML=rows.map(s=>'<tr class="'+(s===18?'kahf':'')+'"><td><button class="rowbtn" data-s="'+s+'" type="button">'+esc(sname(s))+'</button></td><td class="num">'+fmt(cur.per[s])+'</td><td class="num">'+(1000*cur.per[s]/DB.words[s]).toFixed(1)+'</td><td><div class="bar" style="width:'+Math.max(2,100*cur.per[s]/max)+'%"></div></td></tr>').join('');
+  $('surahRows').innerHTML=rows.map(s=>'<tr><td><button class="rowbtn" data-s="'+s+'" type="button">'+esc(sname(s))+'</button></td><td class="num">'+fmt(cur.per[s])+'</td><td class="num">'+(1000*cur.per[s]/DB.words[s]).toFixed(1)+'</td><td><div class="bar" style="width:'+Math.max(2,100*cur.per[s]/max)+'%"></div></td></tr>').join('');
   $('sortCount').setAttribute('aria-pressed',state.sort==='count');
   $('sortOrder').setAttribute('aria-pressed',state.sort==='order');
 }
@@ -879,7 +776,7 @@ function renderSurahs(){
   const k=state.ss.k,d=state.ss.d;
   list.sort((a,b)=>(typeof a[k]==='string'?a[k].localeCompare(b[k]):a[k]-b[k])*d||a.n-b.n);
   $('shead').innerHTML=COLS.map(([key,label,num])=>'<th class="'+(num?'num':'')+'" aria-sort="'+(state.ss.k===key?(state.ss.d>0?'ascending':'descending'):'none')+'"><button data-k="'+key+'" type="button">'+label+(state.ss.k===key?(state.ss.d>0?' ▲':' ▼'):'')+'</button></th>').join('');
-  $('srows').innerHTML=list.map(r=>'<tr class="'+(r.n===18?'kahf':'')+'"><td>'+r.n+'</td><td><a href="#tab=read&s='+r.n+'">'+esc(r.name)+'</a></td><td class="num">'+fmt(r.v)+'</td><td class="num">'+fmt(r.w)+'</td><td class="num">'+fmt(r.l)+'</td><td class="num">'+r.avg.toFixed(1)+'</td></tr>').join('');
+  $('srows').innerHTML=list.map(r=>'<tr><td>'+r.n+'</td><td><a href="#tab=read&s='+r.n+'">'+esc(r.name)+'</a></td><td class="num">'+fmt(r.v)+'</td><td class="num">'+fmt(r.w)+'</td><td class="num">'+fmt(r.l)+'</td><td class="num">'+r.avg.toFixed(1)+'</td></tr>').join('');
   const tv=DB.verses.length,tw=DB.words.reduce((a,c)=>a+c,0),tl=DB.letters.reduce((a,c)=>a+c,0);
   $('totals').innerHTML='<div class="stat"><b>114</b><span>surahs</span></div><div class="stat"><b>'+fmt(tv)+'</b><span>verses</span></div><div class="stat"><b>'+fmt(tw)+'</b><span>words</span></div><div class="stat"><b>'+fmt(tl)+'</b><span>letters</span></div>';
 }
@@ -915,7 +812,7 @@ function applyHash(){
   if(tab==='read'){
     const s=+p.get('s');state.rs=(s>=1&&s<=114)?s:18;state.rv=+p.get('v')||0;
   }
-  showTab(['search','read','surahs','kahf'].includes(tab)?tab:'search');
+  showTab(['search','read','surahs'].includes(tab)?tab:'search');
 }
 
 /* ---------- wiring ---------- */

@@ -1,7 +1,7 @@
 # Quran Explorer
 
 A small static website: search and count words across the whole Quran, read any surah,
-see a table of all 114 surahs, and read a set of findings about Surah Al-Kahf.
+and see a table of all 114 surahs.
 No build step and no server code. It is one `index.html` that loads `quran-simple.txt`, and
 `quran-roots.txt` when Root or Dictionary word search is used.
 
@@ -73,4 +73,3 @@ prepends to verse 1 of each surah (except Al-Fatihah and At-Tawbah) is not count
 so they give different numbers from the Root and Dictionary word modes. Verified in a headless browser against an
 independent count: 6,236 verses, 77,800 words, 330,709 letters; Allah 2,698; dunya 115; akhira 115; insan 65; jinn 22; Isa 25; Adam 25.
 
-The commentary on the Al-Kahf tab is independent work and may contain mistakes.
